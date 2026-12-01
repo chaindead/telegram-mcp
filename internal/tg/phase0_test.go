@@ -1,0 +1,74 @@
+package tg
+
+import (
+	"context"
+	"path/filepath"
+	"testing"
+
+	"github.com/gotd/td/tg"
+)
+
+func TestPeerCachePersists(t *testing.T) {
+	s, err := OpenSQLiteSession(filepath.Join(t.TempDir(), "s.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+
+	cache, err := NewPeerCache(s.db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cache.Add(
+		[]tg.UserClass{
+			&tg.User{ID: 1, AccessHash: -11, Username: "Alice"},
+			&tg.User{ID: 2, AccessHash: 22},            // no username
+			&tg.User{ID: 3, AccessHash: 33, Min: true}, // min: must be skipped
+		},
+		[]tg.ChatClass{
+			&tg.Channel{ID: 10, AccessHash: -100, Username: "news"},
+			&tg.Chat{ID: 20},
+		},
+	)
+
+	reloaded, err := NewPeerCache(s.db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reloaded.Len() != 4 {
+		t.Fatalf("want 4 peers, got %d", reloaded.Len())
+	}
+	if p, ok := reloaded.ByUsername("@alice"); !ok || p.AccessHash != -11 {
+		t.Fatalf("alice: %+v %v", p, ok)
+	}
+	if _, ok := reloaded.Get(PeerKindUser, 3); ok {
+		t.Fatal("min user must not be cached")
+	}
+	if p, ok := reloaded.ByUsername("NEWS"); !ok || p.Kind != PeerKindChannel {
+		t.Fatalf("news: %+v %v", p, ok)
+	}
+}
+
+func TestResolvePeerOffline(t *testing.T) {
+	cache, _ := NewPeerCache(nil)
+	cache.Add([]tg.UserClass{&tg.User{ID: 7, AccessHash: 77, Username: "bob"}}, nil)
+	c := &Client{peers: cache}
+	ctx := context.Background()
+
+	// api is nil: none of these may call Telegram.
+	cases := map[string]tg.InputPeerClass{
+		"chn[6:-66]": &tg.InputPeerChannel{ChannelID: 6, AccessHash: -66},
+		"cht[8]":     &tg.InputPeerChat{ChatID: 8},
+		"@bob":       &tg.InputPeerUser{UserID: 7, AccessHash: 77},
+		"  Bob ":     &tg.InputPeerUser{UserID: 7, AccessHash: 77},
+	}
+	for name, want := range cases {
+		got, err := c.resolvePeer(ctx, nil, name)
+		if err != nil {
+			t.Fatalf("%q: %v", name, err)
+		}
+		if got.String() != want.String() {
+			t.Fatalf("%q: got %s want %s", name, got, want)
+		}
+	}
+}

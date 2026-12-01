@@ -22,7 +22,7 @@ type ReadResponse struct {
 func (c *Client) ReadHistory(args ReadArguments) (*mcp.ToolResponse, error) {
 	var affectedMsgs *tg.MessagesAffectedMessages
 	if err := c.do(func(ctx context.Context, _ *telegram.Client, api *tg.Client) error {
-		inputPeer, err := getInputPeerFromName(ctx, api, args.Name)
+		inputPeer, err := c.resolvePeer(ctx, api, args.Name)
 		if err != nil {
 			return fmt.Errorf("get inputPeer from name: %w", err)
 		}

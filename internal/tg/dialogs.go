@@ -91,6 +91,7 @@ func (c *Client) GetDialogs(args DialogsArguments) (*mcp.ToolResponse, error) {
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to get dialogs")
 	}
+	c.peers.Add(d.Users, d.Chats)
 
 	rsp := DialogsResponse{
 		Dialogs: d.Info(),

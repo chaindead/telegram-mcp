@@ -4,11 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/gotd/td/telegram"
-	"github.com/gotd/td/telegram/message"
 	"github.com/gotd/td/tg"
 	mcp "github.com/metoro-io/mcp-golang"
 	"github.com/pkg/errors"
@@ -27,7 +25,7 @@ type HistoryResponse struct {
 func (c *Client) GetHistory(args HistoryArguments) (*mcp.ToolResponse, error) {
 	var messagesClass tg.MessagesMessagesClass
 	if err := c.do(func(ctx context.Context, _ *telegram.Client, api *tg.Client) (err error) {
-		inputPeer, err := getInputPeerFromName(ctx, api, args.Name)
+		inputPeer, err := c.resolvePeer(ctx, api, args.Name)
 		if err != nil {
 			return fmt.Errorf("get inputPeer from name: %w", err)
 		}
@@ -49,6 +47,7 @@ func (c *Client) GetHistory(args HistoryArguments) (*mcp.ToolResponse, error) {
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to process history")
 	}
+	c.peers.Add(h.Users, h.Chats)
 
 	rsp := HistoryResponse{
 		Messages: h.Info(),
@@ -61,37 +60,6 @@ func (c *Client) GetHistory(args HistoryArguments) (*mcp.ToolResponse, error) {
 	}
 
 	return mcp.NewToolResponse(mcp.NewTextContent(string(jsonData))), nil
-}
-
-func getInputPeerFromName(ctx context.Context, api *tg.Client, name string) (tg.InputPeerClass, error) {
-	isCustom := strings.Contains(name, "[") && strings.Contains(name, "]")
-
-	switch {
-	case strings.HasPrefix(name, "chn") && isCustom:
-		var channelPeer tg.InputPeerChannel
-		_, err := fmt.Sscanf(name, "chn[%d:%d]", &channelPeer.ChannelID, &channelPeer.AccessHash)
-		if err != nil {
-			return nil, errors.Wrapf(err, "scan channel peer(%q)", name)
-		}
-
-		return &channelPeer, nil
-	case strings.HasPrefix(name, "cht") && isCustom:
-		var chatPeer tg.InputPeerChat
-		_, err := fmt.Sscanf(name, "cht[%d]", &chatPeer.ChatID)
-		if err != nil {
-			return nil, errors.Wrapf(err, "scan chat peer(%q)", name)
-		}
-
-		return &chatPeer, nil
-	default:
-		sender := message.NewSender(api)
-		inputPeer, err := sender.Resolve(name).AsInputPeer(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("failed to resolve name: %w", err)
-		}
-
-		return inputPeer, nil
-	}
 }
 
 type history struct {

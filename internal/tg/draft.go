@@ -23,7 +23,7 @@ type DraftResponse struct {
 func (c *Client) SendDraft(args DraftArguments) (*mcp.ToolResponse, error) {
 	var ok bool
 	if err := c.do(func(ctx context.Context, _ *telegram.Client, api *tg.Client) (err error) {
-		inputPeer, err := getInputPeerFromName(ctx, api, args.Name)
+		inputPeer, err := c.resolvePeer(ctx, api, args.Name)
 		if err != nil {
 			return fmt.Errorf("get inputPeer from name: %w", err)
 		}

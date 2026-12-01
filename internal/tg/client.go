@@ -2,6 +2,7 @@ package tg
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"sync"
@@ -23,6 +24,7 @@ type Client struct {
 	appID   int
 	appHash string
 	storage telegram.SessionStorage
+	peers   *PeerCache
 
 	mu     sync.Mutex
 	tc     *telegram.Client
@@ -36,10 +38,21 @@ func New(appID int, appHash, sessionPath string) *Client {
 		log.Fatal().Err(err).Str("session", sessionPath).Msg("Failed to open session storage")
 	}
 
+	var db *sql.DB
+	if s, ok := storage.(*SQLiteSession); ok {
+		db = s.db
+	}
+
+	peers, err := NewPeerCache(db)
+	if err != nil {
+		log.Fatal().Err(err).Msg("Failed to open peer cache")
+	}
+
 	return &Client{
 		appID:   appID,
 		appHash: appHash,
 		storage: storage,
+		peers:   peers,
 	}
 }
 
