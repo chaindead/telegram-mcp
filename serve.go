@@ -54,35 +54,14 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 
 		log.Info().RawJSON("answer", []byte(answer.Content[0].TextContent.Text)).Msg("Check GetDialogs: OK")
 
-		answer, err = client.GetHistory(tg.HistoryArguments{Name: os.Getenv("TG_TEST_USERNAME")})
-		if err != nil {
-			return fmt.Errorf("get nickname history: %w", err)
-		}
+		// Dry run is read-only on purpose: it never sends, drafts or marks messages as read.
+		if name := os.Getenv("TG_TEST_USERNAME"); name != "" {
+			answer, err = client.GetHistory(tg.HistoryArguments{Name: name})
+			if err != nil {
+				return fmt.Errorf("get history(%s): %w", name, err)
+			}
 
-		answer, err = client.GetHistory(tg.HistoryArguments{Name: "cht[4626931529]"})
-		if err != nil {
-			return fmt.Errorf("get chat history: %w", err)
-		}
-
-		answer, err = client.GetHistory(tg.HistoryArguments{Name: "chn[2225853048:8934705438195741763]"})
-		if err != nil {
-			return fmt.Errorf("get chan history: %w", err)
-		}
-
-		log.Info().RawJSON("answer", []byte(answer.Content[0].TextContent.Text)).Msg("Check GetHistory: OK")
-
-		answer, err = client.SendDraft(tg.DraftArguments{Name: os.Getenv("TG_TEST_USERNAME"), Text: "test draft"})
-		if err != nil {
-			log.Err(err).Msg("Check SendDraft: FAIL")
-		} else {
-			log.Info().RawJSON("answer", []byte(answer.Content[0].TextContent.Text)).Msg("Check SendDraft: OK")
-		}
-
-		answer, err = client.ReadHistory(tg.ReadArguments{Name: os.Getenv("TG_TEST_USERNAME")})
-		if err != nil {
-			log.Err(err).Msg("Check ReadHistory: FAIL")
-		} else {
-			log.Info().RawJSON("answer", []byte(answer.Content[0].TextContent.Text)).Msg("Check ReadHistory: OK")
+			log.Info().RawJSON("answer", []byte(answer.Content[0].TextContent.Text)).Msg("Check GetHistory: OK")
 		}
 
 		return nil
