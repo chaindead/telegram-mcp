@@ -16,13 +16,21 @@ import (
 
 func Auth(phone string, appID int64, appHash string, sessionPath string, password string, newSession bool) error {
 	if newSession {
-		_ = os.Remove(sessionPath)
+		RemoveSession(sessionPath)
+	}
+
+	sessionDir := filepath.Dir(sessionPath)
+	if err := os.MkdirAll(sessionDir, 0700); err != nil {
+		return fmt.Errorf("mkdir(%s): %w", sessionDir, err)
+	}
+
+	storage, err := NewSessionStorage(sessionPath)
+	if err != nil {
+		return fmt.Errorf("session storage: %w", err)
 	}
 
 	opts := telegram.Options{
-		SessionStorage: &telegram.FileSessionStorage{
-			Path: sessionPath,
-		},
+		SessionStorage: storage,
 	}
 	if newOpts, err := telegram.OptionsFromEnvironment(opts); err != nil {
 		log.Warn().Err(err).Msg("Failed to load OptionsFromEnvironment, skipping")
@@ -31,11 +39,6 @@ func Auth(phone string, appID int64, appHash string, sessionPath string, passwor
 	}
 
 	client := telegram.NewClient(int(appID), appHash, opts)
-
-	sessionDir := filepath.Dir(sessionPath)
-	if err := os.MkdirAll(sessionDir, 0700); err != nil {
-		return fmt.Errorf("mkdir(%s): %w", sessionDir, err)
-	}
 
 	if err := client.Run(context.Background(), func(ctx context.Context) error {
 		// Authenticate if needed

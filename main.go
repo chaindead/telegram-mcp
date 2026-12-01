@@ -55,7 +55,7 @@ func main() {
 			},
 			&cli.StringFlag{
 				Name:    "session",
-				Usage:   "Path to session file",
+				Usage:   "Path to session file (.db/.sqlite = SQLite, otherwise JSON)",
 				Value:   sesionPath,
 				Sources: cli.EnvVars("TG_SESSION_PATH"),
 			},

@@ -20,7 +20,7 @@ import (
 // (Settings → Devices → Link Desktop Device).
 func AuthQR(appID int64, appHash string, sessionPath string, password string, newSession bool) error {
 	if newSession {
-		_ = os.Remove(sessionPath)
+		RemoveSession(sessionPath)
 	}
 
 	sessionDir := filepath.Dir(sessionPath)
@@ -28,11 +28,16 @@ func AuthQR(appID int64, appHash string, sessionPath string, password string, ne
 		return fmt.Errorf("mkdir(%s): %w", sessionDir, err)
 	}
 
+	storage, err := NewSessionStorage(sessionPath)
+	if err != nil {
+		return fmt.Errorf("session storage: %w", err)
+	}
+
 	dispatcher := tg.NewUpdateDispatcher()
 	loggedIn := qrlogin.OnLoginToken(dispatcher)
 
 	opts := telegram.Options{
-		SessionStorage: &telegram.FileSessionStorage{Path: sessionPath},
+		SessionStorage: storage,
 		UpdateHandler:  dispatcher,
 	}
 	if newOpts, err := telegram.OptionsFromEnvironment(opts); err != nil {
