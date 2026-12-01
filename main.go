@@ -85,6 +85,11 @@ func main() {
 				Usage:   "Folder tg_export writes to (default: exports/ next to the session file)",
 				Sources: cli.EnvVars("TG_EXPORT_DIR"),
 			},
+			&cli.StringFlag{
+				Name:    "exposed-tools",
+				Usage:   "Which tools to offer: default (read+write), read-only or all, then +name,... / -name,...",
+				Sources: cli.EnvVars("TG_EXPOSED_TOOLS"),
+			},
 			&cli.BoolFlag{
 				Name:        "dry",
 				Usage:       "Test configuration",

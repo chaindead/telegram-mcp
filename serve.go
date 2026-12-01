@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 
 	"github.com/chaindead/telegram-mcp/internal/tg"
@@ -40,12 +39,11 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 	sendPolicy := tg.DefaultSendPolicy()
 	sendPolicy.Enabled = cmd.Bool("allow-send")
 	sendPolicy.MaxPerHour = int(cmd.Int("send-max-per-hour"))
-	for _, name := range cmd.StringSlice("send-allow") {
-		if name = strings.TrimSpace(name); name != "" {
-			sendPolicy.Allow = append(sendPolicy.Allow, name)
-		}
-	}
+	sendPolicy.Allow = cleanList(cmd.StringSlice("send-allow"))
 	client.SetSendPolicy(sendPolicy)
+	if sendPolicy.Enabled {
+		log.Info().Strs("allow", sendPolicy.Allow).Int("max_per_hour", sendPolicy.MaxPerHour).Msg("Sending enabled")
+	}
 
 	exportDir := cmd.String("export-dir")
 	if exportDir == "" {
@@ -86,56 +84,24 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 		return nil
 	}
 
-	err = server.RegisterTool("tg_me", "Get current telegram account info", client.GetMe)
+	exposure, err := tg.ParseExposure(cmd.String("exposed-tools"))
 	if err != nil {
-		return fmt.Errorf("register tool: %w", err)
+		return err
 	}
 
-	err = server.RegisterTool("tg_dialogs", "Get list of telegram dialogs (chats, channels, users)", client.GetDialogs)
-	if err != nil {
-		return fmt.Errorf("register dialogs tool: %w", err)
+	tools, unknown := exposure.Filter(client.Tools())
+	if len(unknown) > 0 {
+		log.Warn().Strs("names", unknown).Msg("TG_EXPOSED_TOOLS names that match no tool")
 	}
 
-	err = server.RegisterTool("tg_dialog", "Get messages of telegram dialog. name is the dialog name from tg_dialogs: username, usr[id:hash], cht[id] or chn[id:hash]", client.GetHistory)
-	if err != nil {
-		return fmt.Errorf("register dialogs tool: %w", err)
-	}
-
-	err = server.RegisterTool("tg_send", "Save a draft message in a dialog (not sent; the user sends it)", client.SendDraft)
-	if err != nil {
-		return fmt.Errorf("register dialogs tool: %w", err)
-	}
-
-	err = server.RegisterTool("tg_read", "Mark dialog messages as read", client.ReadHistory)
-	if err != nil {
-		return fmt.Errorf("register read tool: %w", err)
-	}
-
-	tools := []struct {
-		name, description string
-		handler           any
-	}{
-		{"tg_folders", "List chat folders. With folder set, list the chats explicitly added to that folder", client.GetFolders},
-		{"tg_folder_add", "Add dialogs (chats, channels, groups) to a chat folder. Changes the user's folder settings. With create=true, creates the folder if it does not exist", client.AddToFolder},
-		{"tg_folder_remove", "Remove dialogs from a chat folder. Changes the user's folder settings. Never deletes the folder itself", client.RemoveFromFolder},
-		{"tg_search", "Search messages across all chats or inside one chat; filter by period, sender, chat kind and content type. Read-only", client.Search},
-		{"tg_search_chats", "Find public channels, groups, bots and users by name, plus matching chats the user already has. Read-only", client.SearchChats},
-		{"tg_export", "Export one chat's messages for a period (default last 24h) to a md, jsonl or csv file in the export folder; returns the file path. Read-only on Telegram", client.Export},
-		{"tg_recommended_channels", "Channels similar to a given channel, or channels Telegram recommends for this account when channel is empty. Read-only", client.GetRecommendedChannels},
-	}
-	if sendPolicy.Enabled {
-		tools = append(tools, struct {
-			name, description string
-			handler           any
-		}{"tg_send_message", "Send a text message from the user's account (or schedule it with schedule_at). Really sends: use only when the user asked to send. Limited to existing conversations or TG_SEND_ALLOW, max " + strconv.Itoa(sendPolicy.MaxPerHour) + " per hour", client.SendMessage})
-		log.Info().Strs("allow", sendPolicy.Allow).Int("max_per_hour", sendPolicy.MaxPerHour).Msg("Sending enabled")
-	}
-
+	counts := map[string]int{}
 	for _, t := range tools {
-		if err := server.RegisterTool(t.name, t.description, t.handler); err != nil {
-			return fmt.Errorf("register %s tool: %w", t.name, err)
+		if err := server.RegisterTool(t.Name, t.Description, t.Handler); err != nil {
+			return fmt.Errorf("register %s tool: %w", t.Name, err)
 		}
+		counts[t.Tier.String()]++
 	}
+	log.Info().Int("read", counts["read"]).Int("write", counts["write"]).Int("destructive", counts["destructive"]).Msg("Tools registered")
 
 	if err := server.Serve(); err != nil {
 		return fmt.Errorf("serve: %w", err)
@@ -144,4 +110,15 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 	<-ctx.Done()
 
 	return nil
+}
+
+// cleanList trims entries and drops empty ones.
+func cleanList(in []string) []string {
+	var out []string
+	for _, s := range in {
+		if s = strings.TrimSpace(s); s != "" {
+			out = append(out, s)
+		}
+	}
+	return out
 }
