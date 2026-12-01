@@ -122,17 +122,27 @@ func TestAuditRecordsWritesWithoutText(t *testing.T) {
 	write := NewTool(c, "tg_send", "", TierWrite, ok).Handler.(func(writeArgs) (*mcp.ToolResponse, error))
 	failing := NewTool(c, "tg_read", "", TierWrite, fail).Handler.(func(writeArgs) (*mcp.ToolResponse, error))
 
+	destructive := NewTool(c, "tg_delete_message", "", TierDestructive, func(destructiveArgs) (*mcp.ToolResponse, error) {
+		t.Fatal("must not run without confirm")
+		return nil, nil
+	}).Handler.(func(destructiveArgs) (*mcp.ToolResponse, error))
+
 	_, _ = read(writeArgs{Chat: "a", Text: "secret text"})
 	_, _ = write(writeArgs{Chat: "news", Text: "secret text"})
 	_, _ = failing(writeArgs{Chat: "me"})
+	_, _ = destructive(destructiveArgs{Chat: "group"})
 
 	entries, err := audit.Recent(10)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(entries) != 2 {
-		t.Fatalf("want 2 entries (reads are not audited), got %d", len(entries))
+	if len(entries) != 3 {
+		t.Fatalf("want 3 entries (reads are not audited), got %d", len(entries))
 	}
+	if e := entries[0]; e.Tool != "tg_delete_message" || e.OK || e.Tier != "destructive" || !strings.Contains(e.Error, "confirm") {
+		t.Fatalf("refused destructive entry: %+v", e)
+	}
+	entries = entries[1:]
 	if e := entries[0]; e.Tool != "tg_read" || e.OK || e.Error != "boom" || e.Chat != "me" {
 		t.Fatalf("failing entry: %+v", e)
 	}

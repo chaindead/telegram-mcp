@@ -68,13 +68,16 @@ func NewTool[T any](c *Client, name, description string, tier Tier, fn func(T) (
 	}
 
 	handler := func(args T) (*mcp.ToolResponse, error) {
-		if tier == TierDestructive {
-			if cf, ok := any(args).(confirmer); !ok || !cf.Confirmed() {
-				return nil, ErrNotConfirmed
-			}
+		var (
+			rsp *mcp.ToolResponse
+			err error
+		)
+		if cf, ok := any(args).(confirmer); tier == TierDestructive && (!ok || !cf.Confirmed()) {
+			err = ErrNotConfirmed
+		} else {
+			rsp, err = fn(args)
 		}
 
-		rsp, err := fn(args)
 		if tier != TierRead && c != nil && c.audit != nil {
 			c.audit.Record(name, tier, args, err)
 		}
