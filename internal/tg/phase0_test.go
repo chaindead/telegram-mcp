@@ -8,6 +8,34 @@ import (
 	"github.com/gotd/td/tg"
 )
 
+func TestDialogsOffsetRoundTrip(t *testing.T) {
+	cases := []tg.InputPeerClass{
+		&tg.InputPeerUser{UserID: 42, AccessHash: -1234567890123456789},
+		&tg.InputPeerChannel{ChannelID: 1000000001, AccessHash: 1234567890123456789},
+		&tg.InputPeerChat{ChatID: 1000000002},
+	}
+	for _, peer := range cases {
+		in := DialogsOffset{MsgID: 123, Date: 1700000000, Peer: peer}
+		data, err := in.MarshalJSON()
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		var out DialogsOffset
+		if err := out.UnmarshalJSON(data); err != nil {
+			t.Fatalf("%s: %v", data, err)
+		}
+		if out.String() != in.String() {
+			t.Fatalf("round trip: %s != %s", out.String(), in.String())
+		}
+	}
+
+	empty := DialogsOffset{}
+	if empty.String() != offsetEnd {
+		t.Fatalf("empty offset = %q", empty.String())
+	}
+}
+
 func TestPeerCachePersists(t *testing.T) {
 	s, err := OpenSQLiteSession(filepath.Join(t.TempDir(), "s.db"))
 	if err != nil {

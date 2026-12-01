@@ -58,6 +58,9 @@ type DialogsResponse struct {
 // GetDialogs returns a list of dialogs (chats, channels, groups)
 func (c *Client) GetDialogs(args DialogsArguments) (*mcp.ToolResponse, error) {
 	var offset DialogsOffset
+	if args.Offset == offsetEnd {
+		return nil, errors.New("no more dialogs: previous page was the last one")
+	}
 	if args.Offset != "" {
 		if err := offset.UnmarshalJSON([]byte(args.Offset)); err != nil {
 			return nil, errors.Wrap(err, "failed to unmarshal offset")
@@ -73,6 +76,7 @@ func (c *Client) GetDialogs(args DialogsArguments) (*mcp.ToolResponse, error) {
 			OffsetPeer: offset.Peer,
 			OffsetID:   offset.MsgID,
 			OffsetDate: offset.Date,
+			Limit:      DefaultDialogsLimit,
 		})
 		if err != nil {
 			return fmt.Errorf("failed to get dialogs: %w", err)
@@ -223,7 +227,7 @@ func (d *dialogs) Offset() DialogsOffset {
 		return DialogsOffset{
 			MsgID: msg.ID,
 			Date:  msg.Date,
-			Peer:  getInputPeerID(dialogItem.Peer),
+			Peer:  d.inputPeer(dialogItem.Peer),
 		}
 	}
 
@@ -351,4 +355,26 @@ func getPeerID(p tg.PeerClass) int64 {
 		return 0
 	}
 
+}
+
+// inputPeer builds an InputPeer with the access hash from the response entities.
+func (d *dialogs) inputPeer(p tg.PeerClass) tg.InputPeerClass {
+	switch v := p.(type) {
+	case *tg.PeerUser:
+		var hash int64
+		if u, ok := d.users[v.UserID]; ok {
+			hash = u.AccessHash
+		}
+		return &tg.InputPeerUser{UserID: v.UserID, AccessHash: hash}
+	case *tg.PeerChannel:
+		var hash int64
+		if ch, ok := d.channels[v.ChannelID]; ok {
+			hash = ch.AccessHash
+		}
+		return &tg.InputPeerChannel{ChannelID: v.ChannelID, AccessHash: hash}
+	case *tg.PeerChat:
+		return &tg.InputPeerChat{ChatID: v.ChatID}
+	default:
+		return &tg.InputPeerEmpty{}
+	}
 }

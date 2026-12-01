@@ -9,23 +9,17 @@ import (
 	"github.com/gotd/td/tg"
 )
 
+// offsetEnd is returned when there are no more dialogs to page through.
+const offsetEnd = "end"
+
+// DialogsOffset is the continuation point for messages.getDialogs.
+//
+// Encoded as "<type>_<id>_<access_hash>_<msg_id>_<date>". Underscores are used
+// because access hashes can be negative.
 type DialogsOffset struct {
 	MsgID int `json:"msg_id"`
 	Date  int `json:"offset_date"`
 	Peer  tg.InputPeerClass
-}
-
-func getInputPeerID(p tg.PeerClass) tg.InputPeerClass {
-	switch v := p.(type) {
-	case *tg.PeerUser:
-		return &tg.InputPeerUser{UserID: v.UserID}
-	case *tg.PeerChannel:
-		return &tg.InputPeerChannel{ChannelID: v.ChannelID}
-	case *tg.PeerChat:
-		return &tg.InputPeerChat{ChatID: v.ChatID}
-	default:
-		return &tg.InputPeerEmpty{}
-	}
 }
 
 func (o DialogsOffset) MarshalJSON() ([]byte, error) {
@@ -33,67 +27,57 @@ func (o DialogsOffset) MarshalJSON() ([]byte, error) {
 }
 
 func (o *DialogsOffset) String() string {
-
-	var id int64
-	var peerType string
+	var (
+		id, hash int64
+		peerType string
+	)
 	switch p := o.Peer.(type) {
 	case *tg.InputPeerUser:
-		peerType = "user"
-		id = p.UserID
+		peerType, id, hash = "user", p.UserID, p.AccessHash
 	case *tg.InputPeerChannel:
-		peerType = "chan"
-		id = p.ChannelID
+		peerType, id, hash = "chan", p.ChannelID, p.AccessHash
 	case *tg.InputPeerChat:
-		peerType = "chat"
-		id = p.ChatID
-	default:
-		peerType = "unknown"
+		peerType, id = "chat", p.ChatID
 	}
 
 	if id == 0 {
-		return "end"
+		return offsetEnd
 	}
 
-	return fmt.Sprintf("%s-%d-%d-%d", peerType, id, o.MsgID, o.Date)
+	return fmt.Sprintf("%s_%d_%d_%d_%d", peerType, id, hash, o.MsgID, o.Date)
 }
 
 func (o *DialogsOffset) UnmarshalJSON(data []byte) error {
-	parts := strings.Split(string(data), "-")
-	if len(parts) != 4 {
-		return fmt.Errorf("invalid format")
+	raw := strings.Trim(strings.TrimSpace(string(data)), `"`)
+
+	parts := strings.Split(raw, "_")
+	if len(parts) != 5 {
+		return fmt.Errorf("invalid offset format %q", raw)
 	}
 
-	var err error
+	nums := make([]int64, 4)
+	for i, s := range parts[1:] {
+		n, err := strconv.ParseInt(s, 10, 64)
+		if err != nil {
+			return fmt.Errorf("invalid offset part %q: %w", s, err)
+		}
+		nums[i] = n
+	}
+	id, hash := nums[0], nums[1]
+
 	switch parts[0] {
 	case "user":
-		var userID int64
-		userID, err = strconv.ParseInt(parts[1], 10, 64)
-		o.Peer = &tg.InputPeerUser{UserID: userID}
+		o.Peer = &tg.InputPeerUser{UserID: id, AccessHash: hash}
 	case "chan":
-		var channelID int64
-		channelID, err = strconv.ParseInt(parts[1], 10, 64)
-		o.Peer = &tg.InputPeerChannel{ChannelID: channelID}
+		o.Peer = &tg.InputPeerChannel{ChannelID: id, AccessHash: hash}
 	case "chat":
-		var chatID int64
-		chatID, err = strconv.ParseInt(parts[1], 10, 64)
-		o.Peer = &tg.InputPeerChat{ChatID: chatID}
+		o.Peer = &tg.InputPeerChat{ChatID: id}
 	default:
-		return fmt.Errorf("unknown peer type")
+		return fmt.Errorf("unknown peer type %q", parts[0])
 	}
 
-	if err != nil {
-		return fmt.Errorf("invalid peer: %w", err)
-	}
-
-	o.MsgID, err = strconv.Atoi(parts[2])
-	if err != nil {
-		return fmt.Errorf("invalid message ID: %w", err)
-	}
-
-	o.Date, err = strconv.Atoi(parts[3])
-	if err != nil {
-		return fmt.Errorf("invalid date: %w", err)
-	}
+	o.MsgID = int(nums[2])
+	o.Date = int(nums[3])
 
 	return nil
 }
