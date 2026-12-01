@@ -42,6 +42,23 @@ This is a fork of [chaindead/telegram-mcp](https://github.com/chaindead/telegram
 | `tg_read` | Mark a dialog as read |
 | `tg_send` | Save a draft in a dialog. Nothing is sent: you press Send in Telegram |
 
+### Chats and topics
+
+| Tool | What it does |
+|---|---|
+| `tg_get_chats` | All chats (every folder, archive included) as `chat_id`, name, title and type, paged |
+| `tg_list_chats` | Chats filtered by type (`user`, `bot`, `group`, `channel`), unread only, unmuted only, archived; optional descriptions |
+| `tg_get_chat` | One chat: type, member count, unread count, archived/muted state, last message |
+| `tg_get_full_chat` | Full profile of a group, channel or user: description or bio, member/admin/online counts, linked discussion chat, slow mode |
+| `tg_list_topics` | Forum topics of a supergroup with unread counts and last activity |
+| `tg_list_forum_topic_icons` | Topic icons usable without Premium |
+| `tg_resolve_username` | Look up a public `@username` or `t.me` link (capped at 30 per hour) |
+| `tg_get_common_chats` | Groups and channels you share with a user |
+| `tg_get_message_read_by` | Who read your message and when (small groups, recent messages) |
+| `tg_get_message_link` | `t.me` link of a channel or supergroup message |
+
+`chat_id` values are marked ids (Bot API style): `-100…` for channels and supergroups, `-…` for basic groups, the plain id for users. Every tool accepts them back.
+
 ### Folders and channels
 
 | Tool | What it does |
