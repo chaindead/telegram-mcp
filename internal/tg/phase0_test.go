@@ -110,3 +110,17 @@ func TestUsernameForUserWithoutOne(t *testing.T) {
 		t.Fatalf("got %q", got)
 	}
 }
+
+func TestResolveSavedMessages(t *testing.T) {
+	cache, _ := NewPeerCache(nil)
+	c := &Client{peers: cache}
+	for _, name := range []string{"me", "Saved Messages", "self"} {
+		p, err := c.resolvePeer(context.Background(), nil, name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := p.(*tg.InputPeerSelf); !ok {
+			t.Fatalf("%q -> %T", name, p)
+		}
+	}
+}

@@ -54,6 +54,11 @@ func (c *Client) resolvePeer(ctx context.Context, api *tg.Client, name string) (
 		return &p, nil
 	}
 
+	switch strings.ToLower(name) {
+	case "me", "self", "saved", "saved messages":
+		return &tg.InputPeerSelf{}, nil
+	}
+
 	username := strings.TrimPrefix(name, "@")
 	if username == "" {
 		return nil, errors.New("empty dialog name")
