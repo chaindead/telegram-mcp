@@ -30,6 +30,11 @@ type Client struct {
 	exportDir  string
 	sends      *sendLog
 	audit      *auditLog
+	access     *chatAccess
+	lookups    *lookupCap
+
+	// testAPI replaces the Telegram connection in unit tests (tgmock).
+	testAPI *tg.Client
 
 	mu     sync.Mutex
 	tc     *telegram.Client
@@ -70,6 +75,7 @@ func New(appID int, appHash, sessionPath string) *Client {
 		peers:   peers,
 		sends:   sends,
 		audit:   audit,
+		lookups: newLookupCap("username lookup", 30, 10),
 	}
 }
 
@@ -94,6 +100,9 @@ func (c *Client) connect() (*telegram.Client, *tg.Client, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
+	if c.testAPI != nil {
+		return nil, c.testAPI, nil
+	}
 	if c.api != nil {
 		return c.tc, c.api, nil
 	}

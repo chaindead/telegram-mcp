@@ -65,7 +65,7 @@ func (c *Client) SendMessage(args SendArguments) (*mcp.ToolResponse, error) {
 
 	rsp := SendResponse{Chat: args.Name}
 	err = c.do(func(ctx context.Context, _ *telegram.Client, api *tg.Client) error {
-		peer, err := c.resolvePeer(ctx, api, args.Name)
+		peer, err := c.resolveTarget(ctx, api, args.Name, TierWrite)
 		if err != nil {
 			return err
 		}
@@ -141,7 +141,7 @@ func (c *Client) checkRecipient(ctx context.Context, api *tg.Client, peer tg.Inp
 
 	if len(c.sendPolicy.Allow) > 0 {
 		for _, name := range c.sendPolicy.Allow {
-			allowed, err := c.resolvePeer(ctx, api, name)
+			allowed, err := c.resolvePeerRaw(ctx, api, name)
 			if err != nil {
 				continue
 			}

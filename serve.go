@@ -50,6 +50,7 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 		exportDir = filepath.Join(filepath.Dir(sessionPath), "exports")
 	}
 	client.SetExportDir(exportDir)
+	client.SetChatAccess(cleanList(cmd.StringSlice("allowed-chats")), cleanList(cmd.StringSlice("blocked-chats")))
 
 	if dryRun {
 		answer, err := client.GetMe(tg.EmptyArguments{})

@@ -63,9 +63,14 @@ func (c *Client) GetRecommendedChannels(args RecommendedArguments) (*mcp.ToolRes
 		}
 		c.peers.Add(nil, chats)
 
+		visible, err := c.visibleFunc(ctx, api)
+		if err != nil {
+			return err
+		}
+
 		for _, cc := range chats {
 			ch, ok := cc.(*tg.Channel)
-			if !ok {
+			if !ok || !visible(PeerKindChannel, ch.ID) {
 				continue
 			}
 			count, _ := ch.GetParticipantsCount()

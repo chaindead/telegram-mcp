@@ -197,7 +197,7 @@ func (c *Client) Search(args SearchArguments) (*mcp.ToolResponse, error) {
 				if err1 != nil || err2 != nil {
 					return fmt.Errorf("invalid offset %q", args.Offset)
 				}
-				peer, err := c.resolvePeer(ctx, api, parts[2])
+				peer, err := c.resolvePeerRaw(ctx, api, parts[2])
 				if err != nil {
 					return fmt.Errorf("offset peer: %w", err)
 				}
@@ -221,6 +221,11 @@ func (c *Client) Search(args SearchArguments) (*mcp.ToolResponse, error) {
 			rsp.Total = s.Count
 		}
 
+		visible, err := c.visibleFunc(ctx, api)
+		if err != nil {
+			return err
+		}
+
 		e := newEntities(users, chats)
 		var last *tg.Message
 		for _, mc := range msgs {
@@ -228,8 +233,11 @@ func (c *Client) Search(args SearchArguments) (*mcp.ToolResponse, error) {
 			if !ok {
 				continue
 			}
-			rsp.Messages = append(rsp.Messages, e.convert(m, args.Chat == ""))
 			last = m
+			if kind, id := peerKindID(m.PeerID); !visible(kind, id) {
+				continue
+			}
+			rsp.Messages = append(rsp.Messages, e.convert(m, args.Chat == ""))
 		}
 
 		if last != nil && len(msgs) >= limit {
@@ -278,8 +286,16 @@ func (c *Client) SearchChats(args SearchChatsArguments) (*mcp.ToolResponse, erro
 		c.peers.Add(found.Users, found.Chats)
 		e := newEntities(found.Users, found.Chats)
 
+		visible, err := c.visibleFunc(ctx, api)
+		if err != nil {
+			return err
+		}
+
 		add := func(peers []tg.PeerClass, mine bool) {
 			for _, p := range peers {
+				if kind, id := peerKindID(p); !visible(kind, id) {
+					continue
+				}
 				fc := FoundChat{Mine: mine}
 				fc.Name, fc.Title = e.describe(p)
 				switch v := p.(type) {

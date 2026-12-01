@@ -3,6 +3,7 @@ package tg
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/gotd/td/tg"
@@ -23,13 +24,37 @@ func peerKindID(p tg.PeerClass) (string, int64) {
 	}
 }
 
-// resolvePeer turns a dialog name into an InputPeer. Supported forms:
+// resolvePeer turns a dialog name into an InputPeer and refuses chats in
+// TG_BLOCKED_CHATS. Use resolveTarget for tools that change a chat.
+func (c *Client) resolvePeer(ctx context.Context, api *tg.Client, name string) (tg.InputPeerClass, error) {
+	return c.resolveTarget(ctx, api, name, TierRead)
+}
+
+// resolveTarget resolves a dialog name and applies the chat access lists
+// for a tool of the given tier.
+func (c *Client) resolveTarget(ctx context.Context, api *tg.Client, name string, tier Tier) (tg.InputPeerClass, error) {
+	p, err := c.resolvePeerRaw(ctx, api, name)
+	if err != nil {
+		return nil, err
+	}
+	if err := c.checkAccess(ctx, api, p, tier); err != nil {
+		return nil, err
+	}
+	return p, nil
+}
+
+// resolvePeerRaw turns a dialog name into an InputPeer. Supported forms:
 //
 //	usr[id:access_hash]   user without username
 //	cht[id]               basic group
 //	chn[id:access_hash]   channel or supergroup without username
+//	me                    Saved Messages
+//	-100<id>              channel or supergroup known to the cache
+//	-<id>                 basic group
+//	<id>                  user known to the cache
+//	t.me/<username>[/<message>], t.me/c/<id>[/<message>]
 //	username / @username  resolved from the local cache first, then Telegram
-func (c *Client) resolvePeer(ctx context.Context, api *tg.Client, name string) (tg.InputPeerClass, error) {
+func (c *Client) resolvePeerRaw(ctx context.Context, api *tg.Client, name string) (tg.InputPeerClass, error) {
 	name = strings.TrimSpace(name)
 	isCustom := strings.Contains(name, "[") && strings.HasSuffix(name, "]")
 
@@ -59,6 +84,23 @@ func (c *Client) resolvePeer(ctx context.Context, api *tg.Client, name string) (
 		return &tg.InputPeerSelf{}, nil
 	}
 
+	if ref, ok := parseLink(name); ok {
+		if ref.invite {
+			return nil, fmt.Errorf("%q is an invite link: join the chat first, then use its name from tg_dialogs", name)
+		}
+		if ref.channelID != 0 {
+			return c.cachedPeer(PeerKindChannel, ref.channelID, name)
+		}
+		name = ref.username
+	}
+
+	if kind, id, ok := parseNumericID(name); ok {
+		if kind == PeerKindChat {
+			return &tg.InputPeerChat{ChatID: id}, nil
+		}
+		return c.cachedPeer(kind, id, name)
+	}
+
 	username := strings.TrimPrefix(name, "@")
 	if username == "" {
 		return nil, errors.New("empty dialog name")
@@ -68,8 +110,11 @@ func (c *Client) resolvePeer(ctx context.Context, api *tg.Client, name string) (
 		return peer.InputPeer(), nil
 	}
 
-	// contacts.resolveUsername is strictly rate limited by Telegram,
-	// so it is only called on a cache miss.
+	// contacts.resolveUsername is strictly rate limited by Telegram:
+	// it is only called on a cache miss, and capped locally.
+	if err := c.lookups.take(); err != nil {
+		return nil, err
+	}
 	res, err := api.ContactsResolveUsername(ctx, &tg.ContactsResolveUsernameRequest{Username: username})
 	if err != nil {
 		return nil, fmt.Errorf("resolve @%s: %w", username, err)
@@ -82,6 +127,81 @@ func (c *Client) resolvePeer(ctx context.Context, api *tg.Client, name string) (
 	}
 
 	return nil, fmt.Errorf("resolve @%s: peer %s:%d not found in response", username, kind, id)
+}
+
+// cachedPeer returns a user or channel from the peer cache; an access hash
+// is needed and only the cache can provide it for a bare id.
+func (c *Client) cachedPeer(kind string, id int64, ref string) (tg.InputPeerClass, error) {
+	if peer, ok := c.peers.Get(kind, id); ok {
+		return peer.InputPeer(), nil
+	}
+	return nil, fmt.Errorf("%q is not known yet: list it with tg_dialogs or use its username", ref)
+}
+
+// parseNumericID parses chigwell/Bot API style ids: -100<id> channel,
+// -<id> basic group, <id> user.
+func parseNumericID(s string) (kind string, id int64, ok bool) {
+	n, err := strconv.ParseInt(s, 10, 64)
+	if err != nil || n == 0 {
+		return "", 0, false
+	}
+	switch {
+	case n > 0:
+		return PeerKindUser, n, true
+	case strings.HasPrefix(s, "-100") && len(s) > 4:
+		id, err := strconv.ParseInt(s[4:], 10, 64)
+		if err != nil || id == 0 {
+			return "", 0, false
+		}
+		return PeerKindChannel, id, true
+	default:
+		return PeerKindChat, -n, true
+	}
+}
+
+type linkRef struct {
+	username  string
+	channelID int64
+	invite    bool
+}
+
+// parseLink understands t.me / telegram.me links.
+func parseLink(s string) (linkRef, bool) {
+	l := s
+	for _, prefix := range []string{"https://", "http://"} {
+		l = strings.TrimPrefix(l, prefix)
+	}
+	switch {
+	case strings.HasPrefix(l, "t.me/"):
+		l = strings.TrimPrefix(l, "t.me/")
+	case strings.HasPrefix(l, "telegram.me/"):
+		l = strings.TrimPrefix(l, "telegram.me/")
+	default:
+		return linkRef{}, false
+	}
+	if i := strings.IndexAny(l, "?#"); i >= 0 {
+		l = l[:i]
+	}
+
+	parts := strings.Split(strings.Trim(l, "/"), "/")
+	if len(parts) == 0 || parts[0] == "" {
+		return linkRef{}, false
+	}
+
+	switch {
+	case strings.HasPrefix(parts[0], "+") || parts[0] == "joinchat":
+		return linkRef{invite: true}, true
+	case parts[0] == "c" && len(parts) >= 2:
+		id, err := strconv.ParseInt(parts[1], 10, 64)
+		if err != nil || id <= 0 {
+			return linkRef{}, false
+		}
+		return linkRef{channelID: id}, true
+	case parts[0] == "s" && len(parts) >= 2:
+		return linkRef{username: parts[1]}, true
+	default:
+		return linkRef{username: parts[0]}, true
+	}
 }
 
 // inputPeerKindID returns the cache kind and id of an InputPeer.

@@ -90,6 +90,16 @@ func main() {
 				Usage:   "Which tools to offer: default (read+write), read-only or all, then +name,... / -name,...",
 				Sources: cli.EnvVars("TG_EXPOSED_TOOLS"),
 			},
+			&cli.StringSliceFlag{
+				Name:    "allowed-chats",
+				Usage:   "Write and destructive tools only work in these chats (comma separated names)",
+				Sources: cli.EnvVars("TG_ALLOWED_CHATS"),
+			},
+			&cli.StringSliceFlag{
+				Name:    "blocked-chats",
+				Usage:   "Chats every tool refuses and listings hide (comma separated names)",
+				Sources: cli.EnvVars("TG_BLOCKED_CHATS"),
+			},
 			&cli.BoolFlag{
 				Name:        "dry",
 				Usage:       "Test configuration",

@@ -225,14 +225,24 @@ func (c *Client) GetFolders(args FoldersArguments) (*mcp.ToolResponse, error) {
 			return fmt.Errorf("folder %q not found", args.Folder)
 		}
 
+		visible, err := c.visibleFunc(ctx, api)
+		if err != nil {
+			return err
+		}
 		c.fillTitles(ctx, api, append(append([]tg.InputPeerClass{}, *f.pinned()...), *f.include()...))
 
 		info := f.info()
 		for _, p := range *f.pinned() {
+			if kind, id := inputPeerKindID(p); !visible(kind, id) {
+				continue
+			}
 			name, title := c.describeInputPeer(p)
 			info.Chats = append(info.Chats, FolderChat{Name: name, Title: title, Pinned: true})
 		}
 		for _, p := range *f.include() {
+			if kind, id := inputPeerKindID(p); !visible(kind, id) {
+				continue
+			}
 			name, title := c.describeInputPeer(p)
 			info.Chats = append(info.Chats, FolderChat{Name: name, Title: title})
 		}
@@ -285,7 +295,7 @@ func (c *Client) editFolder(args FolderEditArguments, add bool) (*mcp.ToolRespon
 		rsp.Folder = f.title()
 
 		for _, name := range args.Names {
-			p, err := c.resolvePeer(ctx, api, name)
+			p, err := c.resolveTarget(ctx, api, name, TierWrite)
 			if err != nil {
 				return fmt.Errorf("resolve %q: %w", name, err)
 			}

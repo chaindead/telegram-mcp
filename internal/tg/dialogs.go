@@ -71,8 +71,14 @@ func (c *Client) GetDialogs(args DialogsArguments) (*mcp.ToolResponse, error) {
 		offset.Peer = &tg.InputPeerEmpty{}
 	}
 
-	var dc tg.MessagesDialogsClass
+	var (
+		dc      tg.MessagesDialogsClass
+		visible func(kind string, id int64) bool
+	)
 	if err := c.do(func(ctx context.Context, _ *telegram.Client, api *tg.Client) (err error) {
+		if visible, err = c.visibleFunc(ctx, api); err != nil {
+			return err
+		}
 		dc, err = api.MessagesGetDialogs(ctx, &tg.MessagesGetDialogsRequest{
 			OffsetPeer: offset.Peer,
 			OffsetID:   offset.MsgID,
@@ -97,6 +103,7 @@ func (c *Client) GetDialogs(args DialogsArguments) (*mcp.ToolResponse, error) {
 		return nil, errors.Wrap(err, "failed to get dialogs")
 	}
 	c.peers.Add(d.Users, d.Chats)
+	d.visible = visible
 
 	rsp := DialogsResponse{
 		Dialogs: d.Info(),
@@ -123,6 +130,8 @@ type dialogs struct {
 
 	//opts
 	onlyUnread bool
+	// visible hides chats blocked by TG_BLOCKED_CHATS; nil shows all.
+	visible func(kind string, id int64) bool
 }
 
 func newDialogs(rawD tg.MessagesDialogsClass, onlyUnread bool) (*dialogs, error) {
@@ -187,6 +196,10 @@ func (d *dialogs) Info() []DialogInfo {
 	for _, dItem := range d.Dialogs {
 		dialogItem, ok := dItem.(*tg.Dialog)
 		if !ok {
+			continue
+		}
+
+		if kind, id := peerKindID(dialogItem.Peer); d.visible != nil && !d.visible(kind, id) {
 			continue
 		}
 
