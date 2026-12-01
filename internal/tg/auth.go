@@ -31,6 +31,7 @@ func Auth(phone string, appID int64, appHash string, sessionPath string, passwor
 
 	opts := telegram.Options{
 		SessionStorage: storage,
+		Device:         deviceConfig(),
 	}
 	if newOpts, err := telegram.OptionsFromEnvironment(opts); err != nil {
 		log.Warn().Err(err).Msg("Failed to load OptionsFromEnvironment, skipping")

@@ -59,6 +59,7 @@ func New(appID int, appHash, sessionPath string) *Client {
 func (c *Client) options() telegram.Options {
 	opts := telegram.Options{
 		SessionStorage: c.storage,
+		Device:         deviceConfig(),
 		NoUpdates:      true,
 		Middlewares:    safetyMiddlewares(),
 	}

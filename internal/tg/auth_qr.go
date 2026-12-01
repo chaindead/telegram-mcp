@@ -38,6 +38,7 @@ func AuthQR(appID int64, appHash string, sessionPath string, password string, ne
 
 	opts := telegram.Options{
 		SessionStorage: storage,
+		Device:         deviceConfig(),
 		UpdateHandler:  dispatcher,
 	}
 	if newOpts, err := telegram.OptionsFromEnvironment(opts); err != nil {
