@@ -64,6 +64,22 @@ func main() {
 				Usage:   "JSON Schema version URL (e.g. https://json-schema.org/draft-07/schema#)",
 				Sources: cli.EnvVars("TG_SCHEMA_VERSION"),
 			},
+			&cli.BoolFlag{
+				Name:    "allow-send",
+				Usage:   "Enable tg_send_message (real sending). Off by default: only drafts",
+				Sources: cli.EnvVars("TG_ALLOW_SEND"),
+			},
+			&cli.StringSliceFlag{
+				Name:    "send-allow",
+				Usage:   "Only dialogs messages may be sent to (comma separated names, \"me\" = Saved Messages). Empty: only dialogs that already exist",
+				Sources: cli.EnvVars("TG_SEND_ALLOW"),
+			},
+			&cli.IntFlag{
+				Name:    "send-max-per-hour",
+				Usage:   "Maximum messages sent per rolling hour",
+				Value:   20,
+				Sources: cli.EnvVars("TG_SEND_MAX_PER_HOUR"),
+			},
 			&cli.StringFlag{
 				Name:    "export-dir",
 				Usage:   "Folder tg_export writes to (default: exports/ next to the session file)",

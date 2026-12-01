@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 
 	"github.com/chaindead/telegram-mcp/internal/tg"
 	"github.com/invopop/jsonschema"
@@ -34,6 +36,16 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 	server := mcp.NewServer(stdio.NewStdioServerTransport())
 	client := tg.New(int(appID), appHash, sessionPath)
 	defer client.Close()
+
+	sendPolicy := tg.DefaultSendPolicy()
+	sendPolicy.Enabled = cmd.Bool("allow-send")
+	sendPolicy.MaxPerHour = int(cmd.Int("send-max-per-hour"))
+	for _, name := range cmd.StringSlice("send-allow") {
+		if name = strings.TrimSpace(name); name != "" {
+			sendPolicy.Allow = append(sendPolicy.Allow, name)
+		}
+	}
+	client.SetSendPolicy(sendPolicy)
 
 	exportDir := cmd.String("export-dir")
 	if exportDir == "" {
@@ -89,7 +101,7 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 		return fmt.Errorf("register dialogs tool: %w", err)
 	}
 
-	err = server.RegisterTool("tg_send", "Send draft message to dialog", client.SendDraft)
+	err = server.RegisterTool("tg_send", "Save a draft message in a dialog (not sent; the user sends it)", client.SendDraft)
 	if err != nil {
 		return fmt.Errorf("register dialogs tool: %w", err)
 	}
@@ -111,6 +123,14 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 		{"tg_export", "Export one chat's messages for a period (default last 24h) to a md, jsonl or csv file in the export folder; returns the file path. Read-only on Telegram", client.Export},
 		{"tg_recommended_channels", "Channels similar to a given channel, or channels Telegram recommends for this account when channel is empty. Read-only", client.GetRecommendedChannels},
 	}
+	if sendPolicy.Enabled {
+		tools = append(tools, struct {
+			name, description string
+			handler           any
+		}{"tg_send_message", "Send a text message from the user's account (or schedule it with schedule_at). Really sends: use only when the user asked to send. Limited to existing conversations or TG_SEND_ALLOW, max " + strconv.Itoa(sendPolicy.MaxPerHour) + " per hour", client.SendMessage})
+		log.Info().Strs("allow", sendPolicy.Allow).Int("max_per_hour", sendPolicy.MaxPerHour).Msg("Sending enabled")
+	}
+
 	for _, t := range tools {
 		if err := server.RegisterTool(t.name, t.description, t.handler); err != nil {
 			return fmt.Errorf("register %s tool: %w", t.name, err)

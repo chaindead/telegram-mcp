@@ -26,7 +26,9 @@ type Client struct {
 	storage telegram.SessionStorage
 	peers   *PeerCache
 
-	exportDir string
+	sendPolicy SendPolicy
+	exportDir  string
+	sends      *sendLog
 
 	mu     sync.Mutex
 	tc     *telegram.Client
@@ -50,11 +52,17 @@ func New(appID int, appHash, sessionPath string) *Client {
 		log.Fatal().Err(err).Msg("Failed to open peer cache")
 	}
 
+	sends, err := newSendLog(db)
+	if err != nil {
+		log.Fatal().Err(err).Msg("Failed to open send log")
+	}
+
 	return &Client{
 		appID:   appID,
 		appHash: appHash,
 		storage: storage,
 		peers:   peers,
+		sends:   sends,
 	}
 }
 
