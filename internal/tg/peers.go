@@ -25,6 +25,24 @@ type Peer struct {
 	ID         int64
 	AccessHash int64
 	Username   string
+	Title      string
+}
+
+// Name returns the dialog name accepted by the tools: the username if there
+// is one, otherwise usr[id:hash], cht[id] or chn[id:hash].
+func (p Peer) Name() string {
+	if p.Username != "" {
+		return p.Username
+	}
+	switch p.Kind {
+	case PeerKindUser:
+		return fmt.Sprintf("usr[%d:%d]", p.ID, p.AccessHash)
+	case PeerKindChat:
+		return fmt.Sprintf("cht[%d]", p.ID)
+	case PeerKindChannel:
+		return fmt.Sprintf("chn[%d:%d]", p.ID, p.AccessHash)
+	}
+	return ""
 }
 
 func (p Peer) InputPeer() tg.InputPeerClass {
@@ -71,8 +89,13 @@ func NewPeerCache(db *sql.DB) (*PeerCache, error) {
 	)`); err != nil {
 		return nil, fmt.Errorf("create peers table: %w", err)
 	}
+	// Added after the first release of the table.
+	if _, err := db.Exec(`ALTER TABLE peers ADD COLUMN title TEXT NOT NULL DEFAULT ''`); err != nil &&
+		!strings.Contains(err.Error(), "duplicate column") {
+		return nil, fmt.Errorf("migrate peers table: %w", err)
+	}
 
-	rows, err := db.Query(`SELECT kind, id, access_hash, username FROM peers`)
+	rows, err := db.Query(`SELECT kind, id, access_hash, username, title FROM peers`)
 	if err != nil {
 		return nil, fmt.Errorf("load peers: %w", err)
 	}
@@ -80,7 +103,7 @@ func NewPeerCache(db *sql.DB) (*PeerCache, error) {
 
 	for rows.Next() {
 		var peer Peer
-		if err := rows.Scan(&peer.Kind, &peer.ID, &peer.AccessHash, &peer.Username); err != nil {
+		if err := rows.Scan(&peer.Kind, &peer.ID, &peer.AccessHash, &peer.Username, &peer.Title); err != nil {
 			return nil, fmt.Errorf("scan peer: %w", err)
 		}
 		p.put(peer)
@@ -127,18 +150,18 @@ func (p *PeerCache) Add(users []tg.UserClass, chats []tg.ChatClass) {
 		if !ok || u.Min || u.AccessHash == 0 {
 			continue
 		}
-		batch = append(batch, Peer{Kind: PeerKindUser, ID: u.ID, AccessHash: u.AccessHash, Username: u.Username})
+		batch = append(batch, Peer{Kind: PeerKindUser, ID: u.ID, AccessHash: u.AccessHash, Username: u.Username, Title: getTitle(u)})
 	}
 
 	for _, cc := range chats {
 		switch c := cc.(type) {
 		case *tg.Chat:
-			batch = append(batch, Peer{Kind: PeerKindChat, ID: c.ID})
+			batch = append(batch, Peer{Kind: PeerKindChat, ID: c.ID, Title: c.Title})
 		case *tg.Channel:
 			if c.Min || c.AccessHash == 0 {
 				continue
 			}
-			batch = append(batch, Peer{Kind: PeerKindChannel, ID: c.ID, AccessHash: c.AccessHash, Username: c.Username})
+			batch = append(batch, Peer{Kind: PeerKindChannel, ID: c.ID, AccessHash: c.AccessHash, Username: c.Username, Title: c.Title})
 		}
 	}
 
@@ -174,11 +197,12 @@ func (p *PeerCache) persist(peers []Peer) error {
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	stmt, err := tx.Prepare(`INSERT INTO peers (kind, id, access_hash, username, updated_at)
-		VALUES (?, ?, ?, ?, unixepoch())
+	stmt, err := tx.Prepare(`INSERT INTO peers (kind, id, access_hash, username, title, updated_at)
+		VALUES (?, ?, ?, ?, ?, unixepoch())
 		ON CONFLICT(kind, id) DO UPDATE SET
 			access_hash = excluded.access_hash,
 			username    = excluded.username,
+			title       = excluded.title,
 			updated_at  = excluded.updated_at`)
 	if err != nil {
 		return err
@@ -186,7 +210,7 @@ func (p *PeerCache) persist(peers []Peer) error {
 	defer stmt.Close()
 
 	for _, peer := range peers {
-		if _, err := stmt.Exec(peer.Kind, peer.ID, peer.AccessHash, peer.Username); err != nil {
+		if _, err := stmt.Exec(peer.Kind, peer.ID, peer.AccessHash, peer.Username, peer.Title); err != nil {
 			return err
 		}
 	}

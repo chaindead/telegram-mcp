@@ -83,3 +83,35 @@ func (c *Client) resolvePeer(ctx context.Context, api *tg.Client, name string) (
 
 	return nil, fmt.Errorf("resolve @%s: peer %s:%d not found in response", username, kind, id)
 }
+
+// inputPeerKindID returns the cache kind and id of an InputPeer.
+func inputPeerKindID(p tg.InputPeerClass) (string, int64) {
+	switch v := p.(type) {
+	case *tg.InputPeerUser:
+		return PeerKindUser, v.UserID
+	case *tg.InputPeerChat:
+		return PeerKindChat, v.ChatID
+	case *tg.InputPeerChannel:
+		return PeerKindChannel, v.ChannelID
+	default:
+		return "", 0
+	}
+}
+
+// describeInputPeer returns name and title for an InputPeer, using the cache
+// for usernames and titles when it has them.
+func (c *Client) describeInputPeer(p tg.InputPeerClass) (name, title string) {
+	kind, id := inputPeerKindID(p)
+	if peer, ok := c.peers.Get(kind, id); ok {
+		return peer.Name(), peer.Title
+	}
+
+	peer := Peer{Kind: kind, ID: id}
+	switch v := p.(type) {
+	case *tg.InputPeerUser:
+		peer.AccessHash = v.AccessHash
+	case *tg.InputPeerChannel:
+		peer.AccessHash = v.AccessHash
+	}
+	return peer.Name(), ""
+}
