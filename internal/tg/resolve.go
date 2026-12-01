@@ -25,6 +25,7 @@ func peerKindID(p tg.PeerClass) (string, int64) {
 
 // resolvePeer turns a dialog name into an InputPeer. Supported forms:
 //
+//	usr[id:access_hash]   user without username
 //	cht[id]               basic group
 //	chn[id:access_hash]   channel or supergroup without username
 //	username / @username  resolved from the local cache first, then Telegram
@@ -33,6 +34,12 @@ func (c *Client) resolvePeer(ctx context.Context, api *tg.Client, name string) (
 	isCustom := strings.Contains(name, "[") && strings.HasSuffix(name, "]")
 
 	switch {
+	case strings.HasPrefix(name, "usr[") && isCustom:
+		var p tg.InputPeerUser
+		if _, err := fmt.Sscanf(name, "usr[%d:%d]", &p.UserID, &p.AccessHash); err != nil {
+			return nil, errors.Wrapf(err, "scan user peer(%q)", name)
+		}
+		return &p, nil
 	case strings.HasPrefix(name, "chn[") && isCustom:
 		var p tg.InputPeerChannel
 		if _, err := fmt.Sscanf(name, "chn[%d:%d]", &p.ChannelID, &p.AccessHash); err != nil {

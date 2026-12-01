@@ -57,6 +57,7 @@ func TestResolvePeerOffline(t *testing.T) {
 
 	// api is nil: none of these may call Telegram.
 	cases := map[string]tg.InputPeerClass{
+		"usr[5:-55]": &tg.InputPeerUser{UserID: 5, AccessHash: -55},
 		"chn[6:-66]": &tg.InputPeerChannel{ChannelID: 6, AccessHash: -66},
 		"cht[8]":     &tg.InputPeerChat{ChatID: 8},
 		"@bob":       &tg.InputPeerUser{UserID: 7, AccessHash: 77},
@@ -70,5 +71,14 @@ func TestResolvePeerOffline(t *testing.T) {
 		if got.String() != want.String() {
 			t.Fatalf("%q: got %s want %s", name, got, want)
 		}
+	}
+}
+
+func TestUsernameForUserWithoutOne(t *testing.T) {
+	if got := getUsername(&tg.User{ID: 5, AccessHash: -9}); got != "usr[5:-9]" {
+		t.Fatalf("got %q", got)
+	}
+	if got := getUsername(&tg.User{ID: 5, AccessHash: -9, Username: "x"}); got != "x" {
+		t.Fatalf("got %q", got)
 	}
 }

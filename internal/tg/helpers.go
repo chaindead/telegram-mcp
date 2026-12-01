@@ -31,6 +31,9 @@ func getUsername(source any) string {
 	switch u := source.(type) {
 	case *tg.User:
 		username = u.Username
+		if username == "" {
+			username = fmt.Sprintf("usr[%d:%d]", u.ID, u.AccessHash)
+		}
 	case *tg.Chat:
 		username = fmt.Sprintf("cht[%d]", u.ID)
 	case *tg.Channel:
