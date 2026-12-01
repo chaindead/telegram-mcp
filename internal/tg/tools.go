@@ -57,7 +57,7 @@ type confirmer interface{ Confirmed() bool }
 var ErrNotConfirmed = errors.New("refused: destructive action needs confirm=true, set only after the user explicitly asked for it")
 
 // NewTool wraps fn with the tier checks shared by every tool: destructive tools
-// need confirm=true.
+// need confirm=true, and write/destructive calls are recorded in the audit log.
 func NewTool[T any](c *Client, name, description string, tier Tier, fn func(T) (*mcp.ToolResponse, error)) Tool {
 	if tier == TierDestructive {
 		var zero T
@@ -74,7 +74,11 @@ func NewTool[T any](c *Client, name, description string, tier Tier, fn func(T) (
 			}
 		}
 
-		return fn(args)
+		rsp, err := fn(args)
+		if tier != TierRead && c != nil && c.audit != nil {
+			c.audit.Record(name, tier, args, err)
+		}
+		return rsp, err
 	}
 
 	return Tool{Name: name, Description: description, Tier: tier, Handler: handler}

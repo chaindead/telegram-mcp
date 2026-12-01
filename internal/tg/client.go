@@ -29,6 +29,7 @@ type Client struct {
 	sendPolicy SendPolicy
 	exportDir  string
 	sends      *sendLog
+	audit      *auditLog
 
 	mu     sync.Mutex
 	tc     *telegram.Client
@@ -57,12 +58,18 @@ func New(appID int, appHash, sessionPath string) *Client {
 		log.Fatal().Err(err).Msg("Failed to open send log")
 	}
 
+	audit, err := newAuditLog(db)
+	if err != nil {
+		log.Fatal().Err(err).Msg("Failed to open audit log")
+	}
+
 	return &Client{
 		appID:   appID,
 		appHash: appHash,
 		storage: storage,
 		peers:   peers,
 		sends:   sends,
+		audit:   audit,
 	}
 }
 

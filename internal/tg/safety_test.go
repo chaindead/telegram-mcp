@@ -1,7 +1,9 @@
 package tg
 
 import (
+	"encoding/json"
 	"errors"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -96,6 +98,49 @@ func TestNewToolConfirmGate(t *testing.T) {
 		}
 	}()
 	NewTool(&Client{}, "tg_bad", "", TierDestructive, func(writeArgs) (*mcp.ToolResponse, error) { return nil, nil })
+}
+
+func TestAuditRecordsWritesWithoutText(t *testing.T) {
+	s, err := OpenSQLiteSession(filepath.Join(t.TempDir(), "s.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+
+	audit, err := newAuditLog(s.db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := &Client{audit: audit}
+
+	ok := func(writeArgs) (*mcp.ToolResponse, error) { return mcp.NewToolResponse(mcp.NewTextContent("ok")), nil }
+	fail := func(writeArgs) (*mcp.ToolResponse, error) { return nil, errors.New("boom") }
+
+	read := NewTool(c, "tg_me", "", TierRead, ok).Handler.(func(writeArgs) (*mcp.ToolResponse, error))
+	write := NewTool(c, "tg_send", "", TierWrite, ok).Handler.(func(writeArgs) (*mcp.ToolResponse, error))
+	failing := NewTool(c, "tg_read", "", TierWrite, fail).Handler.(func(writeArgs) (*mcp.ToolResponse, error))
+
+	_, _ = read(writeArgs{Chat: "a", Text: "secret text"})
+	_, _ = write(writeArgs{Chat: "news", Text: "secret text"})
+	_, _ = failing(writeArgs{Chat: "me"})
+
+	entries, err := audit.Recent(10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 2 {
+		t.Fatalf("want 2 entries (reads are not audited), got %d", len(entries))
+	}
+	if e := entries[0]; e.Tool != "tg_read" || e.OK || e.Error != "boom" || e.Chat != "me" {
+		t.Fatalf("failing entry: %+v", e)
+	}
+	if e := entries[1]; e.Tool != "tg_send" || !e.OK || e.Chat != "news" || e.Tier != "write" || e.ArgsHash == "" {
+		t.Fatalf("write entry: %+v", e)
+	}
+	data, _ := json.Marshal(entries)
+	if strings.Contains(string(data), "secret") {
+		t.Fatal("audit log must not store message text")
+	}
 }
 
 func TestToolsHaveTiers(t *testing.T) {
