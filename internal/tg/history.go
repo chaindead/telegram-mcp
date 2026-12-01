@@ -12,6 +12,8 @@ import (
 	"github.com/pkg/errors"
 )
 
+const DefaultHistoryLimit = 50
+
 type HistoryArguments struct {
 	Name   string `json:"name" jsonschema:"required,description=Name of the dialog"`
 	Offset int    `json:"offset,omitempty" jsonschema:"description=Offset for continuation"`
@@ -33,6 +35,7 @@ func (c *Client) GetHistory(args HistoryArguments) (*mcp.ToolResponse, error) {
 		messagesClass, err = api.MessagesGetHistory(ctx, &tg.MessagesGetHistoryRequest{
 			Peer:     inputPeer,
 			OffsetID: args.Offset,
+			Limit:    DefaultHistoryLimit,
 		})
 		if err != nil {
 			return fmt.Errorf("failed to get history: %w", err)
@@ -64,7 +67,22 @@ func (c *Client) GetHistory(args HistoryArguments) (*mcp.ToolResponse, error) {
 
 type history struct {
 	tg.MessagesMessages
-	users map[int64]*tg.User
+	users    map[int64]*tg.User
+	channels map[int64]*tg.Channel
+}
+
+func (h *history) senderName(p tg.PeerClass) string {
+	switch v := p.(type) {
+	case *tg.PeerUser:
+		if u, ok := h.users[v.UserID]; ok {
+			return getUsername(u)
+		}
+	case *tg.PeerChannel:
+		if ch, ok := h.channels[v.ChannelID]; ok {
+			return getUsername(ch)
+		}
+	}
+	return ""
 }
 
 func newHistory(raw tg.MessagesMessagesClass) (*history, error) {
@@ -95,6 +113,13 @@ func newHistory(raw tg.MessagesMessagesClass) (*history, error) {
 		}
 	}
 
+	h.channels = make(map[int64]*tg.Channel)
+	for _, c := range h.Chats {
+		if ch, ok := c.(*tg.Channel); ok {
+			h.channels[ch.ID] = ch
+		}
+	}
+
 	return &h, nil
 }
 
@@ -107,17 +132,15 @@ func (h *history) Info() []MessageInfo {
 			continue
 		}
 
-		var who string
-		if m.FromID != nil {
-			switch from := m.FromID.(type) {
-			case *tg.PeerUser:
-				if user, ok := h.users[from.UserID]; ok {
-					who = getUsername(user)
-				}
-			}
+		// In private chats and channels from_id is empty: the sender is the peer itself.
+		from := m.FromID
+		if from == nil {
+			from = m.PeerID
 		}
+		who := h.senderName(from)
 
 		messages = append(messages, MessageInfo{
+			ID:   m.ID,
 			Who:  who,
 			When: time.Unix(int64(m.Date), 0).Format(time.DateTime),
 			Text: m.Message,
