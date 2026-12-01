@@ -77,10 +77,14 @@ func main() {
 				Usage: "Authenticate with Telegram",
 				Flags: []cli.Flag{
 					&cli.StringFlag{
-						Name:     "phone",
-						Usage:    "Phone number to authenticate with",
-						Required: true,
-						Aliases:  []string{"p"},
+						Name:    "phone",
+						Usage:   "Phone number to authenticate with (not needed with --qr)",
+						Aliases: []string{"p"},
+					},
+					&cli.BoolFlag{
+						Name:        "qr",
+						Usage:       "Log in by scanning a QR code in the Telegram app",
+						HideDefault: true,
 					},
 					&cli.StringFlag{
 						Name:        "password",

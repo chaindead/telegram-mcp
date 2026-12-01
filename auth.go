@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"strconv"
 
 	"github.com/chaindead/telegram-mcp/internal/tg"
@@ -26,7 +27,15 @@ func authCommand(_ context.Context, cmd *cli.Command) error {
 		Int64("app-id", appID).
 		Msg("Authenticate with Telegram")
 
-	err := tg.Auth(phone, appID, apiHash, sessionPath, pass, newSession)
+	var err error
+	switch {
+	case cmd.Bool("qr"):
+		err = tg.AuthQR(appID, apiHash, sessionPath, pass, newSession)
+	case phone == "":
+		return fmt.Errorf("either --phone or --qr is required")
+	default:
+		err = tg.Auth(phone, appID, apiHash, sessionPath, pass, newSession)
+	}
 	if err != nil {
 		log.Fatal().Err(err).Msg("Failed to authenticate with Telegram")
 	}
