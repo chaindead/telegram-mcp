@@ -59,6 +59,24 @@ This is a fork of [chaindead/telegram-mcp](https://github.com/chaindead/telegram
 
 `chat_id` values are marked ids (Bot API style): `-100…` for channels and supergroups, `-…` for basic groups, the plain id for users. Every tool accepts them back.
 
+### Messages
+
+| Tool | What it does |
+|---|---|
+| `tg_get_history` | Latest messages of a chat or forum topic as full records (marked chat and sender ids, replies, topic, reactions, buttons), up to 500, with `next_offset_id` to page back |
+| `tg_get_messages` | One page of messages (`page`, `page_size`), or exact `message_ids` |
+| `tg_list_messages` | Messages of one chat filtered by text, period and forum topic |
+| `tg_get_message_context` | A message with the messages before and after it, plus the messages they reply to |
+| `tg_get_pinned_messages` | Pinned messages of a chat |
+| `tg_get_message_reactions` | Reaction totals and who reacted (Telegram hides the list in channels) |
+| `tg_get_scheduled_messages` | Your scheduled, not yet sent messages in a chat |
+| `tg_get_drafts` | Unsent drafts of all chats |
+| `tg_list_inline_buttons` | Buttons of a message (bot keyboards, links). Lists them, never presses them |
+| `tg_list_calls` | Phone and video calls: direction, duration, how they ended |
+| `tg_get_send_as` | Identities you can post as in a supergroup or channel |
+
+Message ids of private chats and basic groups are shared by the whole account, so a message id is only returned when it belongs to the chat that was asked for.
+
 ### Folders and channels
 
 | Tool | What it does |
@@ -72,9 +90,10 @@ This is a fork of [chaindead/telegram-mcp](https://github.com/chaindead/telegram
 
 | Tool | What it does |
 |---|---|
-| `tg_search` | Search messages across all chats or in one chat. Filters: period, sender, chat kind (`users`, `groups`, `channels`), content type (`photo`, `video`, `link`, `document`, `voice`, `music`, `gif`, `pinned`, `mentions`). Paged |
+| `tg_search` | Search messages across all chats or in one chat. Filters: period, sender, forum topic, chat kind (`users`, `groups`, `channels`), content type (`photo`, `video`, `link`, `document`, `voice`, `music`, `gif`, `pinned`, `mentions`). Paged |
 | `tg_search_chats` | Find public channels, groups, bots and users by name, plus matching chats you already have |
 | `tg_export` | Export one dialog for any period to a `md`, `jsonl` or `csv` file. Default period: last 24 hours; default limit: 5,000 messages (max 50,000) |
+| `tg_export_unread_messages` | Write the unread incoming messages of up to 50 chats to a JSON file. Nothing is marked as read |
 
 Times accept `YYYY-MM-DD`, `YYYY-MM-DD HH:MM` (local time), RFC3339, or a span back from now: `30m`, `24h`, `7d`, `2w`. A bare date in `until` includes the whole day.
 
@@ -139,7 +158,7 @@ Every `write` and `destructive` call, including refused ones, is recorded in the
 - **Rate limits.** Requests are limited to 2 per second. A FLOOD_WAIT of up to 5 seconds is waited out once; longer ones are returned as an error instead of retried.
 - **Fewer lookups.** Access hashes, usernames and titles are cached in the session database, so known usernames are not resolved again. Lookups that do reach Telegram are capped at 30 per hour (Telegram strictly limits username resolution).
 - **Drafts by default.** `tg_send` only saves drafts. Real sending needs `TG_ALLOW_SEND=1` and has its own limits.
-- **Exports stay in one folder.** `tg_export` only writes plain file names inside the export folder.
+- **Exports stay in one folder.** `tg_export` and `tg_export_unread_messages` only write plain file names inside the export folder.
 - **Read-only self-test.** `telegram-mcp --dry` only reads: it never saves drafts or marks chats as read.
 - **Recognizable session.** The login shows as "telegram-mcp" on your OS in Telegram's Settings → Devices.
 
@@ -222,7 +241,7 @@ Every variable has a matching command-line flag.
 | `TG_APP_ID` | `--app-id` | required | Telegram API ID |
 | `TG_API_HASH` | `--api-hash` | required | Telegram API hash |
 | `TG_SESSION_PATH` | `--session` | `~/.telegram-mcp/session.json` | Session file; `.db`/`.sqlite` uses SQLite |
-| `TG_EXPORT_DIR` | `--export-dir` | `exports/` next to the session | Folder for `tg_export` files |
+| `TG_EXPORT_DIR` | `--export-dir` | `exports/` next to the session | Folder for `tg_export` and `tg_export_unread_messages` files |
 | `TG_ALLOW_SEND` | `--allow-send` | off | Enable `tg_send_message` |
 | `TG_SEND_ALLOW` | `--send-allow` | empty | Comma-separated dialog names sending is limited to |
 | `TG_SEND_MAX_PER_HOUR` | `--send-max-per-hour` | `20` | Messages sent per rolling hour |

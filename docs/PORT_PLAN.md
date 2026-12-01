@@ -1,8 +1,8 @@
 # Plan: port chigwell/telegram-mcp to Go
 
-Status: in progress. Done: phase 0 (safety layer), phase 1.1 (chats & topics read tools). Tool tiers marked *draft* are confirmed against the per-tool spec before each phase starts.
+Status: in progress. Done: phase 0 (safety layer), phase 1.1 (chats & topics read tools), phase 1.2 (message read tools). Tool tiers marked *draft* are confirmed against the per-tool spec before each phase starts.
 
-Mapped to existing tools instead of duplicated: `search_public_chats` → `tg_search_chats`, `get_me` → `tg_me` (both names work in `TG_EXPOSED_TOOLS`).
+Mapped to existing tools instead of duplicated: `search_public_chats` → `tg_search_chats`, `get_me` → `tg_me`, `search_messages` and `search_global` → `tg_search` (now with `topic_id`), `export_chat_history` → `tg_export` (all these names work in `TG_EXPOSED_TOOLS`).
 
 ## Goal
 
