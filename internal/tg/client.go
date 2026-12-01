@@ -47,6 +47,7 @@ func (c *Client) options() telegram.Options {
 	opts := telegram.Options{
 		SessionStorage: c.storage,
 		NoUpdates:      true,
+		Middlewares:    safetyMiddlewares(),
 	}
 	opts, _ = telegram.OptionsFromEnvironment(opts)
 	return opts
