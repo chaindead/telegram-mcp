@@ -5,6 +5,8 @@ import (
 	"fmt"
 
 	"github.com/gotd/td/tg"
+	mcp "github.com/metoro-io/mcp-golang"
+	"github.com/pkg/errors"
 	"github.com/tidwall/gjson"
 )
 
@@ -111,4 +113,13 @@ func cleanValue(v gjson.Result) interface{} {
 		}
 	}
 	return nil
+}
+
+// jsonResponse marshals v as the tool's text response.
+func jsonResponse(v any) (*mcp.ToolResponse, error) {
+	data, err := json.Marshal(v)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to marshal response")
+	}
+	return mcp.NewToolResponse(mcp.NewTextContent(string(data))), nil
 }
