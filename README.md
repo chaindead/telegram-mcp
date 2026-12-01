@@ -1,285 +1,262 @@
-[![](https://badge.mcpx.dev?type=server 'MCP Server')](https://github.com/punkpeye/awesome-mcp-servers?tab=readme-ov-file#communication)
-[![](https://img.shields.io/badge/OS_Agnostic-Works_Everywhere-purple)](https://github.com/chaindead/telegram-mcp?tab=readme-ov-file#installation)
+[![](https://badge.mcpx.dev?type=server 'MCP Server')](https://modelcontextprotocol.io)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Visitors](https://api.visitorbadge.io/api/visitors?path=https%3A%2F%2Fgithub.com%2Fchaindead%2Ftelegram-mcp&label=Visitors&labelColor=%23d9e3f0&countColor=%23697689&style=flat&labelStyle=none)](https://visitorbadge.io/status?path=https%3A%2F%2Fgithub.com%2Fchaindead%2Ftelegram-mcp)
 
-# Telegram MCP server
+# Telegram MCP server (extended)
 
-The server is a bridge between the Telegram API and the AI assistants and is based on the [Model Context Protocol](https://modelcontextprotocol.io).
+An [MCP](https://modelcontextprotocol.io) server that lets AI assistants (Claude, Cursor and other MCP clients) work with your Telegram account: read chats, search messages, export history, organize folders, find channels, save drafts and, when you allow it, send messages.
+
+This is a fork of [chaindead/telegram-mcp](https://github.com/chaindead/telegram-mcp). It adds QR login, SQLite session storage, a persistent connection with rate limiting, folders, search, export, channel recommendations and guarded sending.
 
 > [!IMPORTANT]
-> Ensure that you have read and understood the [Telegram API Terms of Service](https://core.telegram.org/api/terms) before using this server.
-> Any misuse of the Telegram API may result in the suspension of your account.
+> The server acts as your own Telegram account. Read the [Telegram API Terms of Service](https://core.telegram.org/api/terms) before using it.
+> Spam-like behaviour (mass messages, messaging strangers, joining many chats) can get an account limited or banned.
+> Sending is off by default; see [Sending messages](#sending-messages).
 
 ## Table of Contents
-- [What is MCP?](#what-is-mcp)
-- [What does this server do?](#what-does-this-server-do)
-  - [Capabilities](#capabilities)
-  - [Prompt examples](#prompt-examples)
-    - [Message Management](#message-management)
-    - [Organization](#organization)
-    - [Communication](#communication)
+
+- [Tools](#tools)
+- [Dialog names](#dialog-names)
+- [Safety](#safety)
+- [Prompt examples](#prompt-examples)
 - [Installation](#installation)
-  - [Homebrew](#homebrew)
-  - [NPX](#npx)
-  - [From Releases](#from-releases)
-    - [MacOS](#macos)
-    - [Linux](#linux)
-    - [Windows](#windows)
-  - [From Source](#from-source)
 - [Configuration](#configuration)
+  - [API credentials](#api-credentials)
   - [Authorization](#authorization)
-  - [Client Configuration](#client-configuration)
-  - [JSON Schema Version](#json-schema-version)
-- [Star History](#star-history)
+  - [Session storage](#session-storage)
+  - [Environment variables](#environment-variables)
+  - [Client configuration](#client-configuration)
+  - [Sending messages](#sending-messages)
+  - [JSON Schema version](#json-schema-version)
+- [Development](#development)
+- [License](#license)
 
-## What is MCP?
+## Tools
 
-The Model Context Protocol (MCP) is a system that lets AI apps, like Claude Desktop or Cursor, connect to external tools and data sources. It gives a clear and safe way for AI assistants to work with local services and APIs while keeping the user in control.
+### Account and dialogs
 
-## What does this server do?
+| Tool | What it does |
+|---|---|
+| `tg_me` | Current account info |
+| `tg_dialogs` | List dialogs (users, bots, groups, channels), about 100 per page, optional unread-only filter |
+| `tg_dialog` | Messages of one dialog, 50 per page, with message ids, senders and replies |
+| `tg_read` | Mark a dialog as read |
+| `tg_send` | Save a draft in a dialog. Nothing is sent: you press Send in Telegram |
 
-### Capabilities
+### Folders and channels
 
-- [x] Get current account information (`tool: tg_me`)
-- [x] List dialogs with optional unread filter (`tool: tg_dialogs`)
-- [x] Mark dialog as read (`tool: tg_read`)
-- [x] Retrieve messages from specific dialog (`tool: tg_dialog`)
-- [x] Send draft messages to any dialog (`tool: tg_send`)
+| Tool | What it does |
+|---|---|
+| `tg_folders` | List chat folders with chat counts, or the chats added to one folder |
+| `tg_folder_add` | Add dialogs to a folder; `create: true` creates the folder if it does not exist |
+| `tg_folder_remove` | Remove dialogs from a folder. Folders are never deleted |
+| `tg_recommended_channels` | Channels similar to a given channel, or Telegram's recommendations for your account |
 
-### Prompt examples
+### Search and export
 
-Here are some example prompts you can use with AI assistants:
+| Tool | What it does |
+|---|---|
+| `tg_search` | Search messages across all chats or in one chat. Filters: period, sender, chat kind (`users`, `groups`, `channels`), content type (`photo`, `video`, `link`, `document`, `voice`, `music`, `gif`, `pinned`, `mentions`). Paged |
+| `tg_search_chats` | Find public channels, groups, bots and users by name, plus matching chats you already have |
+| `tg_export` | Export one dialog for any period to a `md`, `jsonl` or `csv` file. Default period: last 24 hours; default limit: 5,000 messages (max 50,000) |
 
-#### Message Management
-- "Check for any unread important messages in my Telegram"
-- "Summarize all my unread Telegram messages"
-- "Read and analyze my unread messages, prepare draft responses where needed"
-- "Check non-critical unread messages and give me a brief overview"
+Times accept `YYYY-MM-DD`, `YYYY-MM-DD HH:MM` (local time), RFC3339, or a span back from now: `30m`, `24h`, `7d`, `2w`. A bare date in `until` includes the whole day.
 
-#### Organization
-- "Analyze my Telegram dialogs and suggest a folder structure"
-- "Help me categorize my Telegram chats by importance"
-- "Find all work-related conversations and suggest how to organize them"
+Telegram's search matches words, not exact phrases. Searching all chats does not include Saved Messages; search them with `chat: "me"`.
 
-#### Communication
-- "Monitor specific chat for updates about [topic]"
-- "Draft a polite response to the last message in [chat]"
-- "Check if there are any unanswered questions in my chats"
+### Sending (opt-in)
+
+| Tool | What it does |
+|---|---|
+| `tg_send_message` | Send a text message, optionally as a reply, silently, or scheduled with Telegram (`schedule_at`). Only registered when sending is enabled |
+
+## Dialog names
+
+Tools address dialogs by the `name` returned from `tg_dialogs`:
+
+| Form | Used for |
+|---|---|
+| `username` or `@username` | Users, bots, groups and channels with a public username |
+| `usr[id:access_hash]` | Users without a username |
+| `cht[id]` | Basic groups |
+| `chn[id:access_hash]` | Channels and supergroups without a username |
+| `me` | Saved Messages |
+
+## Safety
+
+- **One connection.** The server keeps one MTProto connection open instead of reconnecting on every call, and reconnects if it drops.
+- **Rate limits.** Requests are limited to 2 per second. A FLOOD_WAIT of up to 5 seconds is waited out once; longer ones are returned as an error instead of retried.
+- **Fewer lookups.** Access hashes, usernames and titles are cached in the session database, so known usernames are not resolved again (Telegram strictly limits username resolution).
+- **Drafts by default.** `tg_send` only saves drafts. Real sending needs `TG_ALLOW_SEND=1` and has its own limits.
+- **Exports stay in one folder.** `tg_export` only writes plain file names inside the export folder.
+- **Read-only self-test.** `telegram-mcp --dry` only reads: it never saves drafts or marks chats as read.
+- **Recognizable session.** The login shows as "telegram-mcp" on your OS in Telegram's Settings → Devices.
+
+## Prompt examples
+
+- "Summarize my unread Telegram messages and draft replies where needed"
+- "Which chats have questions I haven't answered?"
+- "Find messages about invoices from the last 2 weeks"
+- "Export the last 7 days of @channel to markdown"
+- "Find channels similar to @channel and add the 5 biggest to my Research folder"
+- "Show the chats in my Work folder"
+- "Find public channels about SEO"
+- "Schedule 'Standup in 10 minutes' in my team chat for tomorrow 09:50" (needs sending enabled)
 
 ## Installation
 
-### Homebrew
+The extended tools are not in the upstream Homebrew, npm or release builds. Build from source.
 
-You can install a binary release on macOS/Linux using brew:
-
-```bash
-# Install
-brew install chaindead/tap/telegram-mcp
-
-# Update
-brew upgrade chaindead/tap/telegram-mcp
-```
-
-### NPX
-
-You can run the latest version directly using npx (supports macOS, Linux, and Windows):
+Requirements: Go 1.24 or later.
 
 ```bash
-npx -y @chaindead/telegram-mcp
+git clone https://github.com/ob192/telegram-mcp-extended.git
+cd telegram-mcp-extended
+go build -o telegram-mcp .
 ```
 
-When using NPX, modify the standard commands and configuration as follows:
+Move `telegram-mcp` to a directory in your `PATH`, or use its full path in the client configuration.
 
-- [Authentication command](#authorization) becomes:
+## Configuration
+
+### API credentials
+
+Create an application at [my.telegram.org/apps](https://my.telegram.org/apps) to get an **API ID** and **API hash**.
+
+Keep them private: pass them as environment variables or in your MCP client config, never commit them. A local `.env` file is ignored by git in this repository.
+
 ```bash
-npx -y @chaindead/telegram-mcp auth ...
+export TG_APP_ID=<your-api-id>
+export TG_API_HASH=<your-api-hash>
 ```
 
-- [Claude MCP server configuration](#client-configuration) becomes:
+### Authorization
+
+**QR code (recommended):**
+
+```bash
+telegram-mcp auth --qr
+```
+
+A QR code is printed in the terminal (and saved as `login-qr.png` next to the session). In Telegram on your phone open **Settings → Devices → Link Desktop Device** and scan it. A new code appears if it expires. If your account has a 2FA password, the terminal asks for it with hidden input.
+
+**Phone code:**
+
+```bash
+telegram-mcp auth --phone <your-phone-number>
+```
+
+Enter the code Telegram sends you. Add `--password <2fa-password>` if you use 2FA.
+
+Add `--new` to either command to replace an existing session.
+
+The command never prints your API credentials or phone number.
+
+### Session storage
+
+The session is stored at `~/.telegram-mcp/session.json` by default. Use a path ending in `.db`, `.sqlite` or `.sqlite3` to store it in SQLite instead:
+
+```bash
+export TG_SESSION_PATH=~/.telegram-mcp/session.db
+```
+
+With SQLite, the same database also keeps the peer cache and the send log, so both survive restarts. Use the same `TG_SESSION_PATH` for `auth` and for the server.
+
+### Environment variables
+
+Every variable has a matching command-line flag.
+
+| Variable | Flag | Default | Purpose |
+|---|---|---|---|
+| `TG_APP_ID` | `--app-id` | required | Telegram API ID |
+| `TG_API_HASH` | `--api-hash` | required | Telegram API hash |
+| `TG_SESSION_PATH` | `--session` | `~/.telegram-mcp/session.json` | Session file; `.db`/`.sqlite` uses SQLite |
+| `TG_EXPORT_DIR` | `--export-dir` | `exports/` next to the session | Folder for `tg_export` files |
+| `TG_ALLOW_SEND` | `--allow-send` | off | Enable `tg_send_message` |
+| `TG_SEND_ALLOW` | `--send-allow` | empty | Comma-separated dialog names sending is limited to |
+| `TG_SEND_MAX_PER_HOUR` | `--send-max-per-hour` | `20` | Messages sent per rolling hour |
+| `TG_SCHEMA_VERSION` | `--schema-version` | Draft 2020-12 | JSON Schema version of tool definitions |
+| `TG_DEBUG_LOG` | | | Write logs to this file |
+
+### Client configuration
+
+**Claude Code:**
+
+```bash
+claude mcp add telegram \
+  -e TG_APP_ID=<your-api-id> \
+  -e TG_API_HASH=<your-api-hash> \
+  -e TG_SESSION_PATH=<path-to>/session.db \
+  -- <path-to>/telegram-mcp
+```
+
+**Claude Desktop** (`~/Library/Application Support/Claude/claude_desktop_config.json` on macOS, `%APPDATA%\Claude\claude_desktop_config.json` on Windows):
+
 ```json
 {
   "mcpServers": {
     "telegram": {
-      "command": "npx",
-      "args": ["-y", "@chaindead/telegram-mcp"],
+      "command": "<path-to>/telegram-mcp",
       "env": {
         "TG_APP_ID": "<your-api-id>",
-        "TG_API_HASH": "<your-api-hash>"
+        "TG_API_HASH": "<your-api-hash>",
+        "TG_SESSION_PATH": "<path-to>/session.db",
+        "HOME": "<path-to-your-home-directory>"
       }
     }
   }
 }
 ```
 
-For complete setup instructions, see [Authorization](#authorization) and [Client Configuration](#client-configuration).
+**Cursor:**
 
-### From Releases
-
-#### MacOS
-
-<details>
-
-> **Note:** The commands below install to `/usr/local/bin`. To install elsewhere, replace `/usr/local/bin` with your preferred directory in your PATH.
-
-First, download the archive for your architecture:
-
-```bash
-# For Intel Mac (x86_64)
-curl -L -o telegram-mcp.tar.gz https://github.com/chaindead/telegram-mcp/releases/latest/download/telegram-mcp_Darwin_x86_64.tar.gz
-
-# For Apple Silicon (M1/M2)
-curl -L -o telegram-mcp.tar.gz https://github.com/chaindead/telegram-mcp/releases/latest/download/telegram-mcp_Darwin_arm64.tar.gz
-```
-
-Then install the binary:
-
-```bash
-# Extract the binary
-sudo tar xzf telegram-mcp.tar.gz -C /usr/local/bin
-
-# Make it executable
-sudo chmod +x /usr/local/bin/telegram-mcp
-
-# Clean up
-rm telegram-mcp.tar.gz
-```
-</details>
-
-#### Linux
-<details>
-
-> **Note:** The commands below install to `/usr/local/bin`. To install elsewhere, replace `/usr/local/bin` with your preferred directory in your PATH.
-
-First, download the archive for your architecture:
-
-```bash
-# For x86_64 (64-bit)
-curl -L -o telegram-mcp.tar.gz https://github.com/chaindead/telegram-mcp/releases/latest/download/telegram-mcp_Linux_x86_64.tar.gz
-
-# For ARM64
-curl -L -o telegram-mcp.tar.gz https://github.com/chaindead/telegram-mcp/releases/latest/download/telegram-mcp_Linux_arm64.tar.gz
-```
-
-Then install the binary:
-
-```bash
-# Extract the binary
-sudo tar xzf telegram-mcp.tar.gz -C /usr/local/bin
-
-# Make it executable
-sudo chmod +x /usr/local/bin/telegram-mcp
-
-# Clean up
-rm telegram-mcp.tar.gz
-```
-</details>
-
-#### Windows
-
-<details>
-
-#### Windows
-1. Download the latest release for your architecture:
-   - [Windows x64](https://github.com/chaindead/telegram-mcp/releases/latest/download/telegram-mcp_Windows_x86_64.zip)
-   - [Windows ARM64](https://github.com/chaindead/telegram-mcp/releases/latest/download/telegram-mcp_Windows_arm64.zip)
-2. Extract the `.zip` file
-3. Add the extracted directory to your PATH or move `telegram-mcp.exe` to a directory in your PATH
-</details>
-
-### From Source
-
-Requirements:
-- Go 1.24 or later
-- GOBIN in PATH
-
-```bash
-go install github.com/chaindead/telegram-mcp@latest
-```
-
-## Configuration
-
-### Authorization
-
-Before you can use the server, you need to connect to the Telegram API.
-
-1. Get the API ID and hash from [Telegram API](https://my.telegram.org/auth)
-2. Run the following command:
-   > __Note:__
-   > If you have 2FA enabled: add --password <2fa_password>
-
-   >  __Note:__
-   > If you want to override existing session: add --new
-
-   ```bash
-   telegram-mcp auth --app-id <your-api-id> --api-hash <your-api-hash> --phone <your-phone-number>
-   ```
-
-   📩 Enter the code you received from Telegram to connect to the API.
-
-3. Done! Please give this project a ⭐️ to support its development.
-
-### Client Configuration
-
-Example of Configuring Claude Desktop to recognize the Telegram MCP server.
-
-1. Open the Claude Desktop configuration file:
-    - in MacOS, the configuration file is located at `~/Library/Application Support/Claude/claude_desktop_config.json`
-    - in Windows, the configuration file is located at `%APPDATA%\Claude\claude_desktop_config.json`
-
-   > __Note:__
-   > You can also find claude_desktop_config.json inside the settings of Claude Desktop app
-
-2. Add the server configuration
-   
-   for Claude desktop:
-   ```json
-    {
-      "mcpServers": {
-        "telegram": {
-          "command": "telegram-mcp",
-          "env": {
-            "TG_APP_ID": "<your-app-id>",
-            "TG_API_HASH": "<your-api-hash>",
-            "PATH": "<path_to_telegram-mcp_binary_dir>",
-            "HOME": "<path_to_your_home_directory"
-          }
-        }
+```json
+{
+  "mcpServers": {
+    "telegram": {
+      "command": "<path-to>/telegram-mcp",
+      "env": {
+        "TG_APP_ID": "<your-api-id>",
+        "TG_API_HASH": "<your-api-hash>",
+        "TG_SESSION_PATH": "<path-to>/session.db"
       }
     }
-   ```
+  }
+}
+```
 
-   for Cursor:
-    ```json
-    {
-      "mcpServers": {
-        "telegram-mcp": {
-          "command": "telegram-mcp",
-          "env": {
-            "TG_APP_ID": "<your-app-id>",
-            "TG_API_HASH": "<your-api-hash>"
-          }
-        }
-      }
-    }
-    ```
+### Sending messages
 
-### JSON Schema Version
+`tg_send_message` exists only when `TG_ALLOW_SEND=1`. Even then it refuses before contacting Telegram unless the recipient is allowed:
 
-Some MCP clients (e.g. VS Code) do not support JSON Schema Draft 2020-12 and will reject tools that use it. You can override the JSON Schema version by setting the `--schema-version` flag or the `TG_SCHEMA_VERSION` environment variable.
+- With `TG_SEND_ALLOW` set (for example `me,my_channel,usr[123:456]`), only those dialogs.
+- Without it: people you already have messages with, groups you are a member of, and channels you own or can post in as an admin.
 
-Common values:
+Limits, kept in the SQLite send log:
+
+- at least 3 seconds between messages,
+- at most `TG_SEND_MAX_PER_HOUR` messages per hour (default 20),
+- the same text to at most 2 different chats per hour.
+
+The server never pays for messages, so it cannot reach users who charge Stars for incoming messages.
+
+### JSON Schema version
+
+Some MCP clients (e.g. VS Code) do not support JSON Schema Draft 2020-12 and reject tools that use it. Override the version with `--schema-version` or `TG_SCHEMA_VERSION`:
+
 | Version | URL |
 |---------|-----|
 | Draft-07 (recommended for VS Code) | `https://json-schema.org/draft-07/schema#` |
 | Draft 2020-12 (default) | `https://json-schema.org/draft/2020-12/schema` |
 
-## Star History
+## Development
 
-<a href="https://www.star-history.com/#chaindead/telegram-mcp&Date">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=chaindead/telegram-mcp&type=Date&theme=dark" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=chaindead/telegram-mcp&type=Date" />
-   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=chaindead/telegram-mcp&type=Date" />
- </picture>
-</a>
+```bash
+go vet ./...
+go test ./...
+```
+
+Unit tests do not contact Telegram. To check a session against the live API read-only, run `telegram-mcp --dry`; set `TG_TEST_USERNAME` to also read one dialog.
+
+## License
+
+MIT. Based on [chaindead/telegram-mcp](https://github.com/chaindead/telegram-mcp).
