@@ -24,6 +24,7 @@ type SearchArguments struct {
 	Chat   string `json:"chat,omitempty" jsonschema:"description=Search only in this dialog (name from tg_dialogs or \"me\"). Empty: search all chats"`
 	From   string `json:"from,omitempty" jsonschema:"description=Only messages from this sender (needs chat)"`
 	Scope  string `json:"scope,omitempty" jsonschema:"enum=all,enum=users,enum=groups,enum=channels,description=Kind of chats for a search across all chats (default all)"`
+	Topic  int    `json:"topic_id,omitempty" jsonschema:"description=Only this forum topic (needs chat; id from tg_list_topics)"`
 	Type   string `json:"type,omitempty" jsonschema:"enum=any,enum=photo,enum=video,enum=photo_video,enum=document,enum=link,enum=gif,enum=voice,enum=music,enum=pinned,enum=mentions,description=Only messages with this kind of content"`
 	Since  string `json:"since,omitempty" jsonschema:"description=From this time: YYYY-MM-DD\\, 'YYYY-MM-DD HH:MM'\\, RFC3339 or 30m/24h/7d/2w back from now"`
 	Until  string `json:"until,omitempty" jsonschema:"description=Up to this time (same formats; a bare date includes that whole day)"`
@@ -131,6 +132,9 @@ func (c *Client) Search(args SearchArguments) (*mcp.ToolResponse, error) {
 		if args.From != "" {
 			return nil, errors.New("from works only together with chat")
 		}
+		if args.Topic != 0 {
+			return nil, errors.New("topic_id works only together with chat")
+		}
 	}
 
 	rsp := SearchResponse{Messages: []Message{}}
@@ -149,6 +153,9 @@ func (c *Client) Search(args SearchArguments) (*mcp.ToolResponse, error) {
 				MinDate: unixOrZero(from),
 				MaxDate: unixOrZero(to),
 				Limit:   limit,
+			}
+			if args.Topic > 0 {
+				req.SetTopMsgID(args.Topic)
 			}
 			if args.From != "" {
 				sender, err := c.resolvePeer(ctx, api, args.From)
