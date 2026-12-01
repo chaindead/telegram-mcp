@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"strconv"
 
 	"github.com/chaindead/telegram-mcp/internal/tg"
 
@@ -20,11 +19,10 @@ func authCommand(_ context.Context, cmd *cli.Command) error {
 	apiHash := cmd.Root().String("api-hash")
 	sessionPath := cmd.Root().String("session")
 
+	// API credentials and the phone number are never logged.
 	log.Info().
-		Str("phone", phone).
-		Str("api-hash", apiHash).
 		Str("session", sessionPath).
-		Int64("app-id", appID).
+		Bool("qr", cmd.Bool("qr")).
 		Msg("Authenticate with Telegram")
 
 	var err error
@@ -61,8 +59,9 @@ func authCommand(_ context.Context, cmd *cli.Command) error {
 				AppID   string `json:"TG_APP_ID"`
 				APIHash string `json:"TG_API_HASH"`
 			}{
-				AppID:   strconv.FormatInt(appID, 10),
-				APIHash: apiHash,
+				// Placeholders: the real values stay in the user's env / .env.
+				AppID:   "<your TG_APP_ID>",
+				APIHash: "<your TG_API_HASH>",
 			},
 		},
 	}
