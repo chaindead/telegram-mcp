@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 
 	"github.com/chaindead/telegram-mcp/internal/tg"
 	"github.com/invopop/jsonschema"
@@ -33,6 +34,12 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 	server := mcp.NewServer(stdio.NewStdioServerTransport())
 	client := tg.New(int(appID), appHash, sessionPath)
 	defer client.Close()
+
+	exportDir := cmd.String("export-dir")
+	if exportDir == "" {
+		exportDir = filepath.Join(filepath.Dir(sessionPath), "exports")
+	}
+	client.SetExportDir(exportDir)
 
 	if dryRun {
 		answer, err := client.GetMe(tg.EmptyArguments{})
@@ -101,6 +108,7 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 		{"tg_folder_remove", "Remove dialogs from a chat folder. Changes the user's folder settings. Never deletes the folder itself", client.RemoveFromFolder},
 		{"tg_search", "Search messages across all chats or inside one chat; filter by period, sender, chat kind and content type. Read-only", client.Search},
 		{"tg_search_chats", "Find public channels, groups, bots and users by name, plus matching chats the user already has. Read-only", client.SearchChats},
+		{"tg_export", "Export one chat's messages for a period (default last 24h) to a md, jsonl or csv file in the export folder; returns the file path. Read-only on Telegram", client.Export},
 		{"tg_recommended_channels", "Channels similar to a given channel, or channels Telegram recommends for this account when channel is empty. Read-only", client.GetRecommendedChannels},
 	}
 	for _, t := range tools {

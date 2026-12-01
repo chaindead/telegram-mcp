@@ -64,6 +64,11 @@ func main() {
 				Usage:   "JSON Schema version URL (e.g. https://json-schema.org/draft-07/schema#)",
 				Sources: cli.EnvVars("TG_SCHEMA_VERSION"),
 			},
+			&cli.StringFlag{
+				Name:    "export-dir",
+				Usage:   "Folder tg_export writes to (default: exports/ next to the session file)",
+				Sources: cli.EnvVars("TG_EXPORT_DIR"),
+			},
 			&cli.BoolFlag{
 				Name:        "dry",
 				Usage:       "Test configuration",

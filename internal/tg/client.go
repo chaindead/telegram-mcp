@@ -26,6 +26,8 @@ type Client struct {
 	storage telegram.SessionStorage
 	peers   *PeerCache
 
+	exportDir string
+
 	mu     sync.Mutex
 	tc     *telegram.Client
 	api    *tg.Client
@@ -128,12 +130,17 @@ func (c *Client) connect() (*telegram.Client, *tg.Client, error) {
 
 // do runs fn against the shared connection with a per-call timeout.
 func (c *Client) do(fn func(ctx context.Context, tc *telegram.Client, api *tg.Client) error) error {
+	return c.doTimeout(callTimeout, fn)
+}
+
+// doTimeout is do with a custom timeout, for long operations such as export.
+func (c *Client) doTimeout(timeout time.Duration, fn func(ctx context.Context, tc *telegram.Client, api *tg.Client) error) error {
 	tc, api, err := c.connect()
 	if err != nil {
 		return err
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), callTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 
 	return fn(ctx, tc, api)
