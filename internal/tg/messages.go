@@ -13,10 +13,13 @@ import (
 type Message struct {
 	ID        int    `json:"id"`
 	Date      string `json:"date"`
+	ChatID    int64  `json:"chat_id,omitempty"`
 	Chat      string `json:"chat,omitempty"`
 	ChatTitle string `json:"chat_title,omitempty"`
 	From      string `json:"from,omitempty"`
 	FromTitle string `json:"from_title,omitempty"`
+	FromID    int64  `json:"from_id,omitempty"`
+	TopicID   int    `json:"topic_id,omitempty"`
 	Text      string `json:"text,omitempty"`
 	ReplyTo   int    `json:"reply_to,omitempty"`
 	Forwarded string `json:"forwarded_from,omitempty"`
@@ -25,8 +28,44 @@ type Message struct {
 	Forwards  int    `json:"forwards,omitempty"`
 	Edited    string `json:"edited,omitempty"`
 	Out       bool   `json:"out,omitempty"`
+	Pinned    bool   `json:"pinned,omitempty"`
+	Buttons   bool   `json:"has_buttons,omitempty"`
+
+	Reactions []ReactionTotal `json:"reactions,omitempty"`
 
 	ts int
+}
+
+// ReactionTotal is how many times one reaction was put on a message.
+type ReactionTotal struct {
+	Reaction string `json:"reaction"`
+	Count    int    `json:"count"`
+	Mine     bool   `json:"mine,omitempty"`
+}
+
+// reactionString renders a reaction: the emoji, "custom:<document id>" or "paid".
+func reactionString(r tg.ReactionClass) string {
+	switch v := r.(type) {
+	case *tg.ReactionEmoji:
+		return v.Emoticon
+	case *tg.ReactionCustomEmoji:
+		return "custom:" + strconv.FormatInt(v.DocumentID, 10)
+	case *tg.ReactionPaid:
+		return "paid"
+	}
+	return ""
+}
+
+func reactionTotals(m *tg.Message) []ReactionTotal {
+	r, ok := m.GetReactions()
+	if !ok {
+		return nil
+	}
+	var out []ReactionTotal
+	for _, rc := range r.Results {
+		out = append(out, ReactionTotal{Reaction: reactionString(rc.Reaction), Count: rc.Count, Mine: rc.ChosenOrder > 0})
+	}
+	return out
 }
 
 // entities indexes users and chats from an API response by id.
@@ -102,12 +141,20 @@ func formatTime(unix int) string {
 // convert builds a Message; withChat adds the chat the message belongs to
 // (needed for results spanning several chats).
 func (e *entities) convert(m *tg.Message, withChat bool) Message {
+	kind, id := peerKindID(m.PeerID)
 	out := Message{
-		ID:   m.ID,
-		Date: formatTime(m.Date),
-		Text: m.Message,
-		Out:  m.Out,
-		ts:   m.Date,
+		ID:        m.ID,
+		Date:      formatTime(m.Date),
+		ChatID:    markedID(kind, id),
+		Text:      m.Message,
+		Out:       m.Out,
+		Pinned:    m.Pinned,
+		Reactions: reactionTotals(m),
+		ts:        m.Date,
+	}
+	switch m.ReplyMarkup.(type) {
+	case *tg.ReplyInlineMarkup, *tg.ReplyKeyboardMarkup:
+		out.Buttons = true
 	}
 
 	if withChat {
@@ -119,12 +166,23 @@ func (e *entities) convert(m *tg.Message, withChat bool) Message {
 		from = m.PeerID
 	}
 	out.From, out.FromTitle = e.describe(from)
+	fromKind, fromID := peerKindID(from)
+	out.FromID = markedID(fromKind, fromID)
 	if m.PostAuthor != "" {
 		out.FromTitle = m.PostAuthor
 	}
 
 	if r, ok := m.ReplyTo.(*tg.MessageReplyHeader); ok {
 		out.ReplyTo = r.ReplyToMsgID
+		// In forums the header also carries the topic: reply_to_top_id when
+		// the message answers another one, reply_to_msg_id otherwise.
+		if r.ForumTopic {
+			if r.ReplyToTopID != 0 {
+				out.TopicID = r.ReplyToTopID
+			} else {
+				out.TopicID, out.ReplyTo = r.ReplyToMsgID, 0
+			}
+		}
 	}
 
 	if fwd, ok := m.GetFwdFrom(); ok {

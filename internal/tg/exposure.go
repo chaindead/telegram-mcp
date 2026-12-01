@@ -31,6 +31,9 @@ const (
 var toolAliases = map[string]string{
 	"get_me":              "me",
 	"search_public_chats": "search_chats",
+	"search_messages":     "search",
+	"search_global":       "search",
+	"export_chat_history": "export",
 }
 
 func toolKey(name string) string {

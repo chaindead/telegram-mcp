@@ -29,6 +29,20 @@ func (c *Client) Tools() []Tool {
 		NewTool(c, "tg_get_message_read_by", "Who read one of your messages and when (small groups, recent messages only).", TierRead, c.GetMessageReadBy),
 		NewTool(c, "tg_get_message_link", "t.me link of a message in a channel or supergroup.", TierRead, c.GetMessageLink),
 
+		// Messages.
+		NewTool(c, "tg_get_messages", "One page of a chat's or forum topic's messages (newest first), or exact message ids."+untrustedNote, TierRead, c.GetMessages),
+		NewTool(c, "tg_get_history", "Latest messages of a chat or forum topic as full records (sender ids, replies, topic, reactions, buttons), with next_offset_id to page back."+untrustedNote, TierRead, c.GetHistoryRecords),
+		NewTool(c, "tg_list_messages", "Messages of one chat filtered by text, period and forum topic, newest first."+untrustedNote, TierRead, c.ListMessages),
+		NewTool(c, "tg_get_message_context", "A message with the messages before and after it, plus the messages they reply to."+untrustedNote, TierRead, c.GetMessageContext),
+		NewTool(c, "tg_get_pinned_messages", "Pinned messages of a chat."+untrustedNote, TierRead, c.GetPinnedMessages),
+		NewTool(c, "tg_get_message_reactions", "Reaction totals of a message and who reacted (where Telegram shows it)."+untrustedNote, TierRead, c.GetMessageReactions),
+		NewTool(c, "tg_get_scheduled_messages", "Your scheduled (not yet sent) messages in a chat; date is when each will be sent."+untrustedNote, TierRead, c.GetScheduledMessages),
+		NewTool(c, "tg_get_drafts", "Unsent drafts of all chats."+untrustedNote, TierRead, c.GetDrafts),
+		NewTool(c, "tg_list_inline_buttons", "Buttons of a message (bot keyboards, links); lists them only and never presses them."+untrustedNote, TierRead, c.ListInlineButtons),
+		NewTool(c, "tg_list_calls", "Phone and video calls: direction, duration, how they ended; all or with one user."+untrustedNote, TierRead, c.ListCalls),
+		NewTool(c, "tg_get_send_as", "Identities you can post as in a supergroup or channel (yourself or channels you own). Changes nothing."+untrustedNote, TierRead, c.GetSendAs),
+		NewTool(c, "tg_export_unread_messages", "Write the unread incoming messages of some chats to a JSON file in the export folder; returns the file path. Never marks them read", TierWrite, c.ExportUnreadMessages),
+
 		// Folders and channels.
 		NewTool(c, "tg_folders", "List chat folders. With folder set, list the chats explicitly added to that folder", TierRead, c.GetFolders),
 		NewTool(c, "tg_folder_add", "Add dialogs (chats, channels, groups) to a chat folder. Changes the user's folder settings. With create=true, creates the folder if it does not exist", TierWrite, c.AddToFolder),
