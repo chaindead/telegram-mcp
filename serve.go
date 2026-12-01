@@ -99,6 +99,7 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 		{"tg_folders", "List chat folders. With folder set, list the chats explicitly added to that folder", client.GetFolders},
 		{"tg_folder_add", "Add dialogs (chats, channels, groups) to a chat folder. Changes the user's folder settings. With create=true, creates the folder if it does not exist", client.AddToFolder},
 		{"tg_folder_remove", "Remove dialogs from a chat folder. Changes the user's folder settings. Never deletes the folder itself", client.RemoveFromFolder},
+		{"tg_recommended_channels", "Channels similar to a given channel, or channels Telegram recommends for this account when channel is empty. Read-only", client.GetRecommendedChannels},
 	}
 	for _, t := range tools {
 		if err := server.RegisterTool(t.name, t.description, t.handler); err != nil {
