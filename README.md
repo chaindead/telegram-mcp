@@ -80,12 +80,47 @@ Tools address dialogs by the `name` returned from `tg_dialogs`:
 | `cht[id]` | Basic groups |
 | `chn[id:access_hash]` | Channels and supergroups without a username |
 | `me` | Saved Messages |
+| `-100<id>`, `-<id>`, `<id>` | Channel/supergroup, basic group, user by numeric id (Bot API style); users and channels must already be known from `tg_dialogs` |
+| `t.me/<username>`, `t.me/c/<id>` | Links to a chat or a message in it |
 
 ## Safety
 
+### Tool tiers
+
+Every tool has a tier:
+
+| Tier | Meaning | Offered by default |
+|---|---|---|
+| `read` | Only reads | Yes |
+| `write` | Changes something reversible or low impact (drafts, mark as read, folders, export files, sending with limits) | Yes |
+| `destructive` | Hard to undo or affects other people | No: only when named in `TG_EXPOSED_TOOLS`, and every call needs `confirm: true` |
+
+`TG_EXPOSED_TOOLS` chooses what the server offers. It follows chigwell/telegram-mcp's `TELEGRAM_EXPOSED_TOOLS`: a base, then `+` to add and `-` to remove tools (removal wins). Names work with or without the `tg_` prefix.
+
+```bash
+TG_EXPOSED_TOOLS=default                    # read + write (the default)
+TG_EXPOSED_TOOLS=read-only                  # read tools only
+TG_EXPOSED_TOOLS=read-only+send,folder_add  # read tools plus two write tools
+TG_EXPOSED_TOOLS=default-export             # everything by default except tg_export
+TG_EXPOSED_TOOLS=all                        # includes destructive tools
+```
+
+### Chat lists
+
+- `TG_BLOCKED_CHATS`: chats every tool refuses; they are also hidden from listings and search results.
+- `TG_ALLOWED_CHATS`: when set, write and destructive tools only work in these chats. Read tools are not limited.
+
+Both take comma-separated names in any form from [Dialog names](#dialog-names). A name that cannot be resolved makes every call fail until it is fixed, so a typo never silently lifts a restriction.
+
+### Audit log
+
+Every `write` and `destructive` call, including refused ones, is recorded in the `audit_log` table of the SQLite session: time, tool, tier, target chat, success or error, and a hash of the arguments. Message text is never stored.
+
+### Other protections
+
 - **One connection.** The server keeps one MTProto connection open instead of reconnecting on every call, and reconnects if it drops.
 - **Rate limits.** Requests are limited to 2 per second. A FLOOD_WAIT of up to 5 seconds is waited out once; longer ones are returned as an error instead of retried.
-- **Fewer lookups.** Access hashes, usernames and titles are cached in the session database, so known usernames are not resolved again (Telegram strictly limits username resolution).
+- **Fewer lookups.** Access hashes, usernames and titles are cached in the session database, so known usernames are not resolved again. Lookups that do reach Telegram are capped at 30 per hour (Telegram strictly limits username resolution).
 - **Drafts by default.** `tg_send` only saves drafts. Real sending needs `TG_ALLOW_SEND=1` and has its own limits.
 - **Exports stay in one folder.** `tg_export` only writes plain file names inside the export folder.
 - **Read-only self-test.** `telegram-mcp --dry` only reads: it never saves drafts or marks chats as read.
@@ -174,6 +209,9 @@ Every variable has a matching command-line flag.
 | `TG_ALLOW_SEND` | `--allow-send` | off | Enable `tg_send_message` |
 | `TG_SEND_ALLOW` | `--send-allow` | empty | Comma-separated dialog names sending is limited to |
 | `TG_SEND_MAX_PER_HOUR` | `--send-max-per-hour` | `20` | Messages sent per rolling hour |
+| `TG_EXPOSED_TOOLS` | `--exposed-tools` | `default` | Which tools are offered, see [Tool tiers](#tool-tiers) |
+| `TG_ALLOWED_CHATS` | `--allowed-chats` | empty | Write and destructive tools only work in these chats |
+| `TG_BLOCKED_CHATS` | `--blocked-chats` | empty | Chats every tool refuses and listings hide |
 | `TG_SCHEMA_VERSION` | `--schema-version` | Draft 2020-12 | JSON Schema version of tool definitions |
 | `TG_DEBUG_LOG` | | | Write logs to this file |
 
