@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/gotd/td/telegram"
 	"github.com/gotd/td/tg"
 	mcp "github.com/metoro-io/mcp-golang"
 	"github.com/pkg/errors"
@@ -67,9 +68,7 @@ func (c *Client) GetDialogs(args DialogsArguments) (*mcp.ToolResponse, error) {
 	}
 
 	var dc tg.MessagesDialogsClass
-	client := c.T()
-	if err := client.Run(context.Background(), func(ctx context.Context) (err error) {
-		api := client.API()
+	if err := c.do(func(ctx context.Context, _ *telegram.Client, api *tg.Client) (err error) {
 		dc, err = api.MessagesGetDialogs(ctx, &tg.MessagesGetDialogsRequest{
 			OffsetPeer: offset.Peer,
 			OffsetID:   offset.MsgID,

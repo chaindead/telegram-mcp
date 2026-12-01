@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/gotd/td/telegram"
 	"github.com/gotd/td/tg"
 	mcp "github.com/metoro-io/mcp-golang"
 	"github.com/pkg/errors"
@@ -21,10 +22,7 @@ type DraftResponse struct {
 
 func (c *Client) SendDraft(args DraftArguments) (*mcp.ToolResponse, error) {
 	var ok bool
-	client := c.T()
-	if err := client.Run(context.Background(), func(ctx context.Context) (err error) {
-		api := client.API()
-
+	if err := c.do(func(ctx context.Context, _ *telegram.Client, api *tg.Client) (err error) {
 		inputPeer, err := getInputPeerFromName(ctx, api, args.Name)
 		if err != nil {
 			return fmt.Errorf("get inputPeer from name: %w", err)

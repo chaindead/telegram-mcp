@@ -32,6 +32,7 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 
 	server := mcp.NewServer(stdio.NewStdioServerTransport())
 	client := tg.New(int(appID), appHash, sessionPath)
+	defer client.Close()
 
 	if dryRun {
 		answer, err := client.GetMe(tg.EmptyArguments{})

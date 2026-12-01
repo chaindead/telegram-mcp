@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/gotd/td/telegram"
 	"github.com/gotd/td/tg"
 	mcp "github.com/metoro-io/mcp-golang"
 	"github.com/pkg/errors"
@@ -19,13 +20,8 @@ type ReadResponse struct {
 }
 
 func (c *Client) ReadHistory(args ReadArguments) (*mcp.ToolResponse, error) {
-	ctx := context.Background()
-
 	var affectedMsgs *tg.MessagesAffectedMessages
-	client := c.T()
-	if err := client.Run(ctx, func(ctx context.Context) error {
-		api := client.API()
-
+	if err := c.do(func(ctx context.Context, _ *telegram.Client, api *tg.Client) error {
 		inputPeer, err := getInputPeerFromName(ctx, api, args.Name)
 		if err != nil {
 			return fmt.Errorf("get inputPeer from name: %w", err)

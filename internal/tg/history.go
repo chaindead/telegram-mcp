@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/gotd/td/telegram"
 	"github.com/gotd/td/telegram/message"
 	"github.com/gotd/td/tg"
 	mcp "github.com/metoro-io/mcp-golang"
@@ -25,10 +26,7 @@ type HistoryResponse struct {
 
 func (c *Client) GetHistory(args HistoryArguments) (*mcp.ToolResponse, error) {
 	var messagesClass tg.MessagesMessagesClass
-	client := c.T()
-	if err := client.Run(context.Background(), func(ctx context.Context) (err error) {
-		api := client.API()
-
+	if err := c.do(func(ctx context.Context, _ *telegram.Client, api *tg.Client) (err error) {
 		inputPeer, err := getInputPeerFromName(ctx, api, args.Name)
 		if err != nil {
 			return fmt.Errorf("get inputPeer from name: %w", err)
@@ -41,10 +39,6 @@ func (c *Client) GetHistory(args HistoryArguments) (*mcp.ToolResponse, error) {
 		if err != nil {
 			return fmt.Errorf("failed to get history: %w", err)
 		}
-
-		//Debug
-		//jsonData, _ := json.Marshal(messagesClass)
-		//log.Info().RawJSON("history", cleanJSON(jsonData)).Msg("history")
 
 		return nil
 	}); err != nil {

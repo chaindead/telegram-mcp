@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 
+	"github.com/gotd/td/telegram"
+	"github.com/gotd/td/tg"
 	mcp "github.com/metoro-io/mcp-golang"
 	"github.com/pkg/errors"
 )
@@ -20,8 +22,7 @@ type EmptyArguments struct{}
 func (c *Client) GetMe(_ EmptyArguments) (*mcp.ToolResponse, error) {
 	var toolResponse *mcp.ToolResponse
 
-	client := c.T()
-	if err := client.Run(context.Background(), func(ctx context.Context) error {
+	if err := c.do(func(ctx context.Context, client *telegram.Client, _ *tg.Client) error {
 		self, err := client.Self(ctx)
 		if err != nil {
 			return errors.Wrap(err, "failed to get self info")

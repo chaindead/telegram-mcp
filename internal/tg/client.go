@@ -1,14 +1,33 @@
 package tg
 
 import (
+	"context"
+	"errors"
+	"fmt"
+	"sync"
+	"time"
+
 	"github.com/gotd/td/telegram"
+	"github.com/gotd/td/tg"
 	"github.com/rs/zerolog/log"
 )
 
+const (
+	connectTimeout = 30 * time.Second
+	callTimeout    = 60 * time.Second
+)
+
+// Client keeps one MTProto connection open for the whole server lifetime
+// instead of reconnecting on every tool call.
 type Client struct {
 	appID   int
 	appHash string
 	storage telegram.SessionStorage
+
+	mu     sync.Mutex
+	tc     *telegram.Client
+	api    *tg.Client
+	cancel context.CancelFunc
 }
 
 func New(appID int, appHash, sessionPath string) *Client {
@@ -24,11 +43,92 @@ func New(appID int, appHash, sessionPath string) *Client {
 	}
 }
 
-func (c *Client) T() *telegram.Client {
+func (c *Client) options() telegram.Options {
 	opts := telegram.Options{
 		SessionStorage: c.storage,
 		NoUpdates:      true,
 	}
 	opts, _ = telegram.OptionsFromEnvironment(opts)
-	return telegram.NewClient(c.appID, c.appHash, opts)
+	return opts
+}
+
+// T returns a new, not yet started client (used by cmd/test).
+func (c *Client) T() *telegram.Client {
+	return telegram.NewClient(c.appID, c.appHash, c.options())
+}
+
+// connect starts the shared connection if it is not running yet.
+func (c *Client) connect() (*telegram.Client, *tg.Client, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if c.api != nil {
+		return c.tc, c.api, nil
+	}
+
+	tc := c.T()
+	ctx, cancel := context.WithCancel(context.Background())
+	ready := make(chan struct{})
+	done := make(chan error, 1)
+
+	go func() {
+		err := tc.Run(ctx, func(ctx context.Context) error {
+			status, err := tc.Auth().Status(ctx)
+			if err != nil {
+				return fmt.Errorf("auth status: %w", err)
+			}
+			if !status.Authorized {
+				return errors.New("session is not authorized: run `telegram-mcp auth --qr`")
+			}
+			close(ready)
+			<-ctx.Done()
+			return ctx.Err()
+		})
+		done <- err
+
+		c.mu.Lock()
+		if c.tc == tc {
+			c.tc, c.api, c.cancel = nil, nil, nil
+		}
+		c.mu.Unlock()
+
+		if err != nil && !errors.Is(err, context.Canceled) {
+			log.Warn().Err(err).Msg("Telegram connection stopped; will reconnect on next call")
+		}
+	}()
+
+	select {
+	case <-ready:
+		c.tc, c.api, c.cancel = tc, tc.API(), cancel
+		log.Info().Msg("Telegram connection ready")
+		return c.tc, c.api, nil
+	case err := <-done:
+		cancel()
+		return nil, nil, fmt.Errorf("connect: %w", err)
+	case <-time.After(connectTimeout):
+		cancel()
+		return nil, nil, errors.New("connect: timeout")
+	}
+}
+
+// do runs fn against the shared connection with a per-call timeout.
+func (c *Client) do(fn func(ctx context.Context, tc *telegram.Client, api *tg.Client) error) error {
+	tc, api, err := c.connect()
+	if err != nil {
+		return err
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), callTimeout)
+	defer cancel()
+
+	return fn(ctx, tc, api)
+}
+
+// Close stops the shared connection.
+func (c *Client) Close() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.cancel != nil {
+		c.cancel()
+	}
 }
