@@ -17,6 +17,18 @@ func (c *Client) Tools() []Tool {
 		NewTool(c, "tg_send", "Save a draft message in a dialog (not sent; the user sends it)", TierWrite, c.SendDraft),
 		NewTool(c, "tg_read", "Mark dialog messages as read", TierWrite, c.ReadHistory),
 
+		// Chats and topics.
+		NewTool(c, "tg_get_chats", "List all chats (every folder, archive included) as chat_id, name, title and type, paged."+untrustedNote, TierRead, c.GetChats),
+		NewTool(c, "tg_list_chats", "List chats with filters: type, unread only, unmuted only, archived, optional descriptions. Includes unread counts and mute state."+untrustedNote, TierRead, c.ListChats),
+		NewTool(c, "tg_get_chat", "One chat: type, username, member count, unread count, archived/muted state and its last message."+untrustedNote, TierRead, c.GetChat),
+		NewTool(c, "tg_get_full_chat", "Full profile of a group, channel or user: description/bio, member/admin/online counts, linked discussion chat, slow mode, pinned message."+untrustedNote, TierRead, c.GetFullChat),
+		NewTool(c, "tg_list_topics", "List forum topics of a supergroup with unread counts and last activity."+untrustedNote, TierRead, c.ListTopics),
+		NewTool(c, "tg_list_forum_topic_icons", "Emoji icons that can be used for forum topics without Telegram Premium.", TierRead, c.ListForumTopicIcons),
+		NewTool(c, "tg_resolve_username", "Look up a public @username or t.me link on Telegram (capped at 30 lookups per hour)."+untrustedNote, TierRead, c.ResolveUsername),
+		NewTool(c, "tg_get_common_chats", "Groups and channels you share with a user, paged."+untrustedNote, TierRead, c.GetCommonChats),
+		NewTool(c, "tg_get_message_read_by", "Who read one of your messages and when (small groups, recent messages only).", TierRead, c.GetMessageReadBy),
+		NewTool(c, "tg_get_message_link", "t.me link of a message in a channel or supergroup.", TierRead, c.GetMessageLink),
+
 		// Folders and channels.
 		NewTool(c, "tg_folders", "List chat folders. With folder set, list the chats explicitly added to that folder", TierRead, c.GetFolders),
 		NewTool(c, "tg_folder_add", "Add dialogs (chats, channels, groups) to a chat folder. Changes the user's folder settings. With create=true, creates the folder if it does not exist", TierWrite, c.AddToFolder),

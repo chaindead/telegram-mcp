@@ -26,8 +26,19 @@ const (
 	exposureAll      = "all"
 )
 
+// toolAliases maps chigwell tool names to the equivalent tool of this server,
+// so chigwell-style TG_EXPOSED_TOOLS lists keep working.
+var toolAliases = map[string]string{
+	"get_me":              "me",
+	"search_public_chats": "search_chats",
+}
+
 func toolKey(name string) string {
-	return strings.TrimPrefix(strings.ToLower(strings.TrimSpace(name)), "tg_")
+	key := strings.TrimPrefix(strings.ToLower(strings.TrimSpace(name)), "tg_")
+	if alias, ok := toolAliases[key]; ok {
+		return alias
+	}
+	return key
 }
 
 // ParseExposure parses a TG_EXPOSED_TOOLS value.
