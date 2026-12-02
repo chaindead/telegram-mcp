@@ -141,6 +141,11 @@ The address book is fetched at most once every 2 minutes: Telegram answers repea
 | `tg_download_media` | Save a photo or file into the download folder, in two steps (below) |
 | `tg_download_status` | Progress of downloads: bytes, percent, speed, time left; path and SHA-256 when done |
 | `tg_cancel_download` | Stop a download; the partial file is deleted |
+| `tg_list_photos` | A chat's profile photos (avatars) or the photos posted in it, with ids |
+| `tg_open_photo` | Show one photo as an image: an avatar (default the current one) or a posted photo |
+| `tg_get_photo_sheet` | Up to 12 avatars or posted photos in one labelled contact sheet image |
+| `tg_view_video` | Up to 16 frames of a video, video note or GIF as images (needs `ffmpeg`; no sound) |
+| `tg_preview_custom_emoji` | Show a custom emoji's static picture |
 | `tg_list_upload_files` | Files in the upload folder, the only place the send tools take files from |
 
 Downloads ask first. The first `tg_download_media` call only returns the file size and an estimated download time (from the speed of your last download, or 1 MB/s before the first one). The assistant shows that to you, and starts the download with `confirm: true` once you agree. The download runs in the background: files that finish within 3 seconds are returned directly, otherwise you get a `job_id` to follow with `tg_download_status`.

@@ -1,6 +1,6 @@
 # Plan: port chigwell/telegram-mcp to Go
 
-Status: in progress. Done: phase 0 (safety layer), phase 1.1 (chats & topics read tools), phase 1.2 (message read tools), phase 1.3 (contacts read tools), phase 1.4 (group read tools), phase 1.5 (profile, stats, emoji and folder read tools), phase 1.6 (media read tools and downloads), phase 2.1 (messaging write tools), phase 2.2 (media sending), phase 2.3 (chat and topic tools), phase 2.4 (folder and contact tools). Phase 2 is complete. Phase 3.1 (message delete tools) 3.2a (chat create, leave and edit tools) 3.2b (member and admin tools) 3.2c (invite links) 3.3 (contact tools) 3.4 (profile and privacy tools), 3.5 (delete folder) and 3.6 (press inline button) are done. Phase 3 is complete. Phase 4 (events) is done. Phase 1 is complete. Tool tiers marked *draft* are confirmed against the per-tool spec before each phase starts.
+Status: in progress. Done: phase 0 (safety layer), phase 1.1 (chats & topics read tools), phase 1.2 (message read tools), phase 1.3 (contacts read tools), phase 1.4 (group read tools), phase 1.5 (profile, stats, emoji and folder read tools), phase 1.6 (media read tools and downloads), phase 2.1 (messaging write tools), phase 2.2 (media sending), phase 2.3 (chat and topic tools), phase 2.4 (folder and contact tools). Phase 2 is complete. Phase 3.1 (message delete tools) 3.2a (chat create, leave and edit tools) 3.2b (member and admin tools) 3.2c (invite links) 3.3 (contact tools) 3.4 (profile and privacy tools), 3.5 (delete folder) and 3.6 (press inline button) are done. Phase 3 is complete. Phase 4 (events) is done. Phase 5.2 (photo and video previews) is done; voice transcription was dropped on the owner's call. Phase 1 is complete. Tool tiers marked *draft* are confirmed against the per-tool spec before each phase starts.
 
 Mapped to existing tools instead of duplicated: `search_public_chats` → `tg_search_chats`, `get_me` → `tg_me`, `search_messages` and `search_global` → `tg_search` (now with `topic_id`), `export_chat_history` → `tg_export`, `list_folders` and `get_folder` → `tg_folders` (all these names work in `TG_EXPOSED_TOOLS`).
 
@@ -77,6 +77,10 @@ Each phase is one or more PRs (conventional commits, one topic per PR, rebase me
 
 ### Phase 5: extras (optional, later)
 Voice transcription (`transcribe_voice`), photo/video previews (`list_photos`, `open_photo`, `get_photo_sheet`, `view_video`, `prepare_upload`, `preview_custom_emoji`), multi-account (`list_accounts`), HTTP transport and webhooks.
+- Voice transcription (`transcribe_voice`, and the speech part of `view_video`): dropped on the owner's call.
+- 5.2 (done): `list_photos`, `open_photo`, `get_photo_sheet`, `view_video`, `preview_custom_emoji`. Images are returned as MCP image content and never saved (no `save_path`; `tg_download_media` saves files). Posted photos and videos of chats that forbid saving are refused. `view_video` uses ffmpeg/ffprobe limited to local files (`-protocol_whitelist file`), one video at a time, evenly spaced frames with near-duplicates dropped (no scene detection), temporary files removed afterwards. The contact sheet uses `golang.org/x/image` v0.36.0, the newest version that keeps Go 1.24.0.
+- Multi-account: later, not now.
+- `prepare_upload` and the HTTP transport: 5.3.
 
 ## Findings from the per-tool spec
 
