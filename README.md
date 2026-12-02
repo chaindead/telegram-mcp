@@ -224,6 +224,9 @@ These tools exist only when sending is enabled. Everything in this table except 
 | `tg_set_default_chat_permissions` | Set what members may not do (send media, polls, pin, invite...) |
 | `tg_toggle_slow_mode` | Slow mode in a supergroup: off, 10 s up to 1 h |
 | `tg_export_chat_invite` | Create a new invite link (optionally expiring, limited to N people, or needing approval) |
+| `tg_delete_contact` | Remove up to 10 users from your address book (chats stay) |
+| `tg_block_user`, `tg_unblock_user` | Block or unblock a user or bot |
+| `tg_import_contacts` | Add up to 10 people by phone number in one request; each number counts toward the daily phone lookup cap |
 | `tg_join_chat_by_link` | Join by an invite link (`t.me/+…`); checks the link first and counts toward the 5 joins per hour |
 
 These tools exist only when named in `TG_EXPOSED_TOOLS` (for example `default+delete_messages`), and every call needs `confirm: true`. `tg_delete_messages` first checks that each id really is a message of that chat: in private chats and basic groups Telegram numbers messages per account, so an id from another chat is never deleted. The result lists ids that were not found and ids skipped because someone else wrote them.
