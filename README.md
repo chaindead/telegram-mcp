@@ -103,6 +103,20 @@ The address book is fetched at most once every 2 minutes: Telegram answers repea
 | `tg_get_banned_users` | Banned or restricted members of a supergroup or channel (admin rights needed) |
 | `tg_get_recent_actions` | Admin log: who changed, pinned, deleted, banned or promoted what. Telegram keeps the last 48 hours (admin rights needed) |
 
+### Profiles, statistics and emoji
+
+| Tool | What it does |
+|---|---|
+| `tg_get_full_user` | A user's profile: bio, birthday, last seen, personal channel, common chats count, extra usernames, flags (contact, premium, verified, scam…) |
+| `tg_get_user_status` | When a user was last online, as far as their privacy settings show |
+| `tg_get_user_photos` | A user's profile photos: ids and dates |
+| `tg_get_bot_info` | A bot's description and commands |
+| `tg_get_privacy_settings` | Your privacy settings (last seen, phone, photo, bio, birthday, forwards, calls, voice messages, group invites) with exceptions |
+| `tg_get_channel_stats` | Statistics of a channel or supergroup you administer: followers or members, views, shares, reactions, top posters, graphs. Telegram offers them only for large enough chats |
+| `tg_get_message_stats` | View and reaction graphs of one channel post |
+| `tg_get_custom_emoji_packs` | Installed, featured or matching custom emoji packs |
+| `tg_get_custom_emoji_pack` | The emojis of one pack, with document ids |
+
 ### Folders and channels
 
 | Tool | What it does |
@@ -110,6 +124,9 @@ The address book is fetched at most once every 2 minutes: Telegram answers repea
 | `tg_folders` | List chat folders with chat counts, or the chats added to one folder |
 | `tg_folder_add` | Add dialogs to a folder; `create: true` creates the folder if it does not exist |
 | `tg_folder_remove` | Remove dialogs from a folder. Folders are never deleted |
+| `tg_get_folder_limits` | How many folders, chats per folder and pinned chats this account may have |
+| `tg_get_folder_snapshot` | Every folder definition with marked chat ids, for backup (refused when chat lists are set) |
+| `tg_get_chatlist_invite` | Preview a shared folder link (`t.me/addlist/…`) without joining |
 | `tg_recommended_channels` | Channels similar to a given channel, or Telegram's recommendations for your account |
 
 ### Search and export
