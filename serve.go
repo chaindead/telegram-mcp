@@ -64,6 +64,10 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 	}
 	client.SetUploadDir(uploadDir, int(cmd.Int("upload-max-mb")))
 	client.SetChatAccess(cleanList(cmd.StringSlice("allowed-chats")), cleanList(cmd.StringSlice("blocked-chats")))
+	if cmd.Bool("events") && !dryRun {
+		client.EnableEvents(int(cmd.Int("event-log-size")))
+		log.Info().Int("log_size", int(cmd.Int("event-log-size"))).Msg("Events enabled")
+	}
 
 	if dryRun {
 		answer, err := client.GetMe(tg.EmptyArguments{})
@@ -119,6 +123,10 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 
 	if err := server.Serve(); err != nil {
 		return fmt.Errorf("serve: %w", err)
+	}
+
+	if cmd.Bool("events") {
+		go client.KeepConnected(ctx)
 	}
 
 	<-ctx.Done()

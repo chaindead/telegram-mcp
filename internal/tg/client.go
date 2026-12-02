@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/gotd/td/telegram"
+	"github.com/gotd/td/telegram/updates"
 	"github.com/gotd/td/tg"
 	"github.com/rs/zerolog/log"
 )
@@ -34,6 +35,8 @@ type Client struct {
 	lookups    *lookupCap
 	joins      *lookupCap
 	aliases    *aliasStore
+	events     *eventLog
+	updates    *updates.Manager
 	phones     *phoneCap
 	contacts   contactsCache
 
@@ -109,6 +112,10 @@ func (c *Client) options() telegram.Options {
 		NoUpdates:      true,
 		Middlewares:    safetyMiddlewares(),
 	}
+	if c.updates != nil {
+		opts.NoUpdates = false
+		opts.UpdateHandler = c.updates
+	}
 	opts, _ = telegram.OptionsFromEnvironment(opts)
 	return opts
 }
@@ -145,6 +152,14 @@ func (c *Client) connect() (*telegram.Client, *tg.Client, error) {
 				return errors.New("session is not authorized: run `telegram-mcp auth --qr`")
 			}
 			close(ready)
+			if c.updates != nil {
+				self, err := tc.Self(ctx)
+				if err != nil {
+					return fmt.Errorf("get self: %w", err)
+				}
+				// Starts from the current state: nothing from before is replayed.
+				return c.updates.Run(ctx, tc.API(), self.ID, updates.AuthOptions{Forget: true})
+			}
 			<-ctx.Done()
 			return ctx.Err()
 		})
@@ -191,6 +206,16 @@ func (c *Client) doTimeout(timeout time.Duration, fn func(ctx context.Context, t
 	defer cancel()
 
 	return fn(ctx, tc, api)
+}
+
+// currentAPI returns the live API client, or nil when not connected.
+func (c *Client) currentAPI() *tg.Client {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.testAPI != nil {
+		return c.testAPI
+	}
+	return c.api
 }
 
 // Close stops the shared connection.

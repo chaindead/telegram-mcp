@@ -65,6 +65,17 @@ func main() {
 				Sources: cli.EnvVars("TG_SCHEMA_VERSION"),
 			},
 			&cli.BoolFlag{
+				Name:    "events",
+				Usage:   "Keep the connection open and record new messages for tg_wait_for_events (ids and senders only, in memory)",
+				Sources: cli.EnvVars("TG_EVENTS"),
+			},
+			&cli.IntFlag{
+				Name:    "event-log-size",
+				Usage:   "How many recent events tg_wait_for_events keeps in memory",
+				Value:   2000,
+				Sources: cli.EnvVars("TG_EVENT_LOG_SIZE"),
+			},
+			&cli.BoolFlag{
 				Name:    "allow-send",
 				Usage:   "Enable tg_send_message (real sending). Off by default: only drafts",
 				Sources: cli.EnvVars("TG_ALLOW_SEND"),

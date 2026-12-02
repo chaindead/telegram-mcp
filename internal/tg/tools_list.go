@@ -21,6 +21,7 @@ func (c *Client) Tools() []Tool {
 		NewTool(c, "tg_archive_chat", "Move a chat to the Archive", TierWrite, c.ArchiveChat),
 		NewTool(c, "tg_unarchive_chat", "Move a chat out of the Archive", TierWrite, c.UnarchiveChat),
 		NewTool(c, "tg_mark_topic_as_read", "Mark all messages of a forum topic as read", TierWrite, c.MarkTopicAsRead),
+		NewTool(c, "tg_get_messages_after", "Messages of a chat newer than after_id, oldest first, to catch up after tg_wait_for_events or a gap."+untrustedNote, TierRead, c.GetMessagesAfter),
 		NewTool(c, "tg_check_chat_invite", "Preview an invite link (t.me/+…) without joining: title, type, member count, whether you are already in. Read-only", TierRead, c.CheckChatInvite),
 		NewTool(c, "tg_subscribe_public_channel", fmt.Sprintf("Join a public channel or supergroup by @username (no invite links). Members and admins can see you joined. At most %d joins per hour", joinsPerHour), TierWrite, c.SubscribePublicChannel),
 		NewTool(c, "tg_clear_draft", "Delete the unsent draft in a chat", TierWrite, c.ClearDraft),
@@ -154,6 +155,12 @@ func (c *Client) Tools() []Tool {
 		NewTool(c, "tg_press_inline_button", "Press a bot's callback button, named by its exact text (see tg_list_inline_buttons). A button can confirm an order or a payment. Links are returned, never opened; buttons needing the 2FA password are refused", TierDestructive, c.PressInlineButton),
 		NewTool(c, "tg_unpin_all_messages", "Unpin every pinned message in a chat or forum topic", TierDestructive, c.UnpinAllMessages),
 	)
+
+	if c.events != nil {
+		tools = append(tools, NewTool(c, "tg_wait_for_events",
+			"Wait (up to 50 s) for new messages in private chats and groups, as events with ids and senders but no text. Pass after_seq and boot from the previous result; on gap or reset, catch up with tg_get_messages_after. Read-only",
+			TierRead, c.WaitForEvents))
+	}
 
 	if c.sendPolicy.Enabled {
 		tools = append(tools, NewTool(c, "tg_send_message",
