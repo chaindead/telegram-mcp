@@ -37,6 +37,8 @@ type Client struct {
 	aliases    *aliasStore
 	events     *eventLog
 	updates    *updates.Manager
+	bursts     *burstTracker
+	feed       *incomingFeed
 	phones     *phoneCap
 	contacts   contactsCache
 

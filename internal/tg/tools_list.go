@@ -159,7 +159,12 @@ func (c *Client) Tools() []Tool {
 	if c.events != nil {
 		tools = append(tools, NewTool(c, "tg_wait_for_events",
 			"Wait (up to 50 s) for new messages in private chats and groups, as events with ids and senders but no text. Pass after_seq and boot from the previous result; on gap or reset, catch up with tg_get_messages_after. Read-only",
-			TierRead, c.WaitForEvents))
+			TierRead, c.WaitForEvents),
+			NewTool(c, "tg_wait_for_new_message", "Wait (up to 50 s) until someone writes to you in a private chat; lists chats with pending messages without taking them. Read-only", TierRead, c.WaitForNewMessage),
+			NewTool(c, "tg_wait_for_settled_message", "Wait until a private chat's burst of incoming messages has gone quiet (settle_ms), then take it: chat, sender, count and message id range, no text. Read-only", TierRead, c.WaitForSettledMessage),
+			NewTool(c, "tg_enable_incoming_feed", "Write each settled burst of incoming private messages as a JSON line to the local feed file (mode 0600), for a watcher such as tail -F. Takes bursts before tg_wait_for_settled_message does", TierWrite, c.EnableIncomingFeed),
+			NewTool(c, "tg_disable_incoming_feed", "Stop the incoming feed", TierWrite, c.DisableIncomingFeed),
+			NewTool(c, "tg_incoming_feed_status", "Whether the incoming feed runs, its file, and how to watch it. Read-only", TierRead, c.IncomingFeedStatus))
 	}
 
 	if c.sendPolicy.Enabled {

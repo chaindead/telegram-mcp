@@ -158,6 +158,17 @@ func (c *Client) EnableEvents(size int) {
 		return nil
 	})
 	c.updates = updates.New(updates.Config{Handler: d})
+	c.bursts = newBurstTracker()
+	if c.feed == nil {
+		c.feed = &incomingFeed{}
+	}
+	c.events.onMessage = func(ev Event) {
+		username := ""
+		if p, ok := c.peers.Get(PeerKindUser, ev.SenderID); ok {
+			username = p.Username
+		}
+		c.bursts.add(ev, username)
+	}
 }
 
 // KeepConnected opens the connection now and reopens it when it drops, so
@@ -218,6 +229,10 @@ func (c *Client) recordMessage(ctx context.Context, ents tg.Entities, mc tg.Mess
 	switch kind {
 	case PeerKindUser:
 		ev.ChatType = "private"
+		// Saved Messages: everything there is yours.
+		if u, ok := ents.Users[id]; ok && u.Self {
+			ev.Out = true
+		}
 	case PeerKindChat:
 		ev.ChatType = "group"
 	case PeerKindChannel:

@@ -65,7 +65,17 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 	client.SetUploadDir(uploadDir, int(cmd.Int("upload-max-mb")))
 	client.SetChatAccess(cleanList(cmd.StringSlice("allowed-chats")), cleanList(cmd.StringSlice("blocked-chats")))
 	if cmd.Bool("events") && !dryRun {
+		feedFile := cmd.String("event-feed-file")
+		if feedFile == "" {
+			feedFile = filepath.Join(filepath.Dir(sessionPath), "incoming_feed.jsonl")
+		}
+		client.SetFeedFile(feedFile)
 		client.EnableEvents(int(cmd.Int("event-log-size")))
+		if cmd.Bool("event-feed") {
+			if _, err := client.EnableIncomingFeed(tg.EnableFeedArguments{}); err != nil {
+				return fmt.Errorf("incoming feed: %w", err)
+			}
+		}
 		log.Info().Int("log_size", int(cmd.Int("event-log-size"))).Msg("Events enabled")
 	}
 

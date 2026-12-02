@@ -75,6 +75,16 @@ func main() {
 				Value:   2000,
 				Sources: cli.EnvVars("TG_EVENT_LOG_SIZE"),
 			},
+			&cli.StringFlag{
+				Name:    "event-feed-file",
+				Usage:   "File tg_enable_incoming_feed writes to (default: incoming_feed.jsonl next to the session file)",
+				Sources: cli.EnvVars("TG_EVENT_FEED_FILE"),
+			},
+			&cli.BoolFlag{
+				Name:    "event-feed",
+				Usage:   "Start the incoming feed with the server (needs --events)",
+				Sources: cli.EnvVars("TG_EVENT_FEED"),
+			},
 			&cli.BoolFlag{
 				Name:    "allow-send",
 				Usage:   "Enable tg_send_message (real sending). Off by default: only drafts",
