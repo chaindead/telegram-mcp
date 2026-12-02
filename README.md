@@ -18,6 +18,7 @@ This is a fork of [chaindead/telegram-mcp](https://github.com/chaindead/telegram
 - [Dialog names](#dialog-names)
 - [Safety](#safety)
 - [Prompt examples](#prompt-examples)
+- [Setup with Claude Desktop](#setup-with-claude-desktop)
 - [Installation](#installation)
 - [Configuration](#configuration)
   - [API credentials](#api-credentials)
@@ -324,6 +325,151 @@ Every `write` and `destructive` call, including refused ones, is recorded in the
 - "Find public channels about SEO"
 - "Schedule 'Standup in 10 minutes' in my team chat for tomorrow 09:50" (needs sending enabled)
 
+## Setup with Claude Desktop
+
+A step-by-step setup for [Claude Desktop](https://claude.ai/download) on macOS or Windows. It takes about ten minutes. Each step links to the detailed section further down.
+
+### 1. Build the server
+
+You need [Go](https://go.dev/dl/) 1.24 or later and git.
+
+macOS:
+
+```bash
+git clone https://github.com/ob192/telegram-mcp-extended.git
+cd telegram-mcp-extended
+go build -o telegram-mcp .
+mkdir -p ~/.telegram-mcp
+mv telegram-mcp ~/.telegram-mcp/
+```
+
+Windows (PowerShell):
+
+```powershell
+git clone https://github.com/ob192/telegram-mcp-extended.git
+cd telegram-mcp-extended
+go build -o telegram-mcp.exe .
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.telegram-mcp"
+Move-Item telegram-mcp.exe "$env:USERPROFILE\.telegram-mcp\"
+```
+
+The binary now sits next to where the session will live. Any other folder works too; you only need its full path.
+
+### 2. Get your API credentials
+
+Log in at [my.telegram.org/apps](https://my.telegram.org/apps) and create an application (any name and short name). Copy the **API ID** (a number) and the **API hash**. Treat both like a password: they let a program act as your account.
+
+### 3. Log in once from a terminal
+
+macOS:
+
+```bash
+export TG_APP_ID=<your-api-id>
+export TG_API_HASH=<your-api-hash>
+export TG_SESSION_PATH=$HOME/.telegram-mcp/session.db
+~/.telegram-mcp/telegram-mcp auth --qr
+```
+
+Windows (PowerShell):
+
+```powershell
+$env:TG_APP_ID = "<your-api-id>"
+$env:TG_API_HASH = "<your-api-hash>"
+$env:TG_SESSION_PATH = "$env:USERPROFILE\.telegram-mcp\session.db"
+& "$env:USERPROFILE\.telegram-mcp\telegram-mcp.exe" auth --qr
+```
+
+Scan the QR code with Telegram on your phone: **Settings → Devices → Link Desktop Device**. If you have a 2FA password, the terminal asks for it. The session is saved in `session.db`; the `.db` ending stores it in SQLite, which also keeps the caches and limits across restarts. See [Authorization](#authorization) for logging in with a phone code instead.
+
+Check that it works (read-only), in the same terminal:
+
+```bash
+~/.telegram-mcp/telegram-mcp --dry
+```
+
+```powershell
+& "$env:USERPROFILE\.telegram-mcp\telegram-mcp.exe" --dry
+```
+
+It prints your account and unread chats. Nothing is sent or marked as read.
+
+### 4. Add the server to Claude Desktop
+
+In Claude Desktop open **Settings → Developer → Edit Config**. This opens `claude_desktop_config.json`:
+
+- macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
+- Windows: `%APPDATA%\Claude\claude_desktop_config.json`
+
+Add the `telegram` entry under `mcpServers` (keep any servers already there).
+
+macOS:
+
+```json
+{
+  "mcpServers": {
+    "telegram": {
+      "command": "/Users/<you>/.telegram-mcp/telegram-mcp",
+      "env": {
+        "TG_APP_ID": "<your-api-id>",
+        "TG_API_HASH": "<your-api-hash>",
+        "TG_SESSION_PATH": "/Users/<you>/.telegram-mcp/session.db",
+        "HOME": "/Users/<you>"
+      }
+    }
+  }
+}
+```
+
+Windows (backslashes are doubled in JSON):
+
+```json
+{
+  "mcpServers": {
+    "telegram": {
+      "command": "C:\\Users\\<you>\\.telegram-mcp\\telegram-mcp.exe",
+      "env": {
+        "TG_APP_ID": "<your-api-id>",
+        "TG_API_HASH": "<your-api-hash>",
+        "TG_SESSION_PATH": "C:\\Users\\<you>\\.telegram-mcp\\session.db",
+        "USERPROFILE": "C:\\Users\\<you>"
+      }
+    }
+  }
+}
+```
+
+Use full paths everywhere: the config is not a shell, so `~` and `$HOME` are not expanded. `HOME` (macOS) or `USERPROFILE` (Windows) must be set because Claude Desktop starts servers with a minimal environment, and the server needs the home folder to start. `TG_SESSION_PATH` must be the same path you used for `auth`.
+
+### 5. Restart and try it
+
+Quit Claude Desktop completely (macOS: **Claude → Quit**, Windows: right-click the tray icon → **Quit**) and open it again. The tools menu in the chat box should list **telegram**. Try:
+
+- "Show my unread Telegram chats."
+- "Summarize what was said in <chat> today."
+- "Find the message where <person> sent the address."
+
+Claude asks before it uses a tool for the first time; you can allow it once or always.
+
+### 6. Optional: turn on more
+
+The default setup reads, saves drafts, marks chats as read, manages folders and writes export files. Nothing is sent from your account. Add these to `env` when you want more:
+
+| Setting | What it turns on |
+|---|---|
+| `"TG_ALLOW_SEND": "1"` | Real sending: messages, files, reactions, polls and other things people see, with the limits in [Sending messages](#sending-messages) |
+| `"TG_EXPOSED_TOOLS": "default+delete_messages"` | One destructive tool on top of the default set; `all` turns on every tool. Each destructive call still needs `confirm: true` ([Tool tiers](#tool-tiers)) |
+| `"TG_BLOCKED_CHATS": "<name>,<name>"` | Chats no tool may read or touch ([Chat lists](#chat-lists)) |
+| `"TG_EVENTS": "1"` | Waiting for new messages ([Events](#events-opt-in)) |
+
+Files you want Claude to send go in `uploads` next to the session (`~/.telegram-mcp/uploads`); downloads and exports land in `downloads` and `exports` there. `tg_view_video` needs [ffmpeg](https://ffmpeg.org/download.html) on the `PATH` Claude Desktop sees.
+
+### Troubleshooting
+
+- **telegram does not appear:** the JSON is invalid (a missing comma or a single backslash on Windows) or Claude Desktop was not fully restarted.
+- **The server fails to start:** open **Settings → Developer**, select **telegram** and read its log, or the files in `~/Library/Logs/Claude/` (macOS) or `%APPDATA%\Claude\logs\` (Windows). "Failed to get home dir" means `HOME`/`USERPROFILE` is missing; "session file not found" means `TG_SESSION_PATH` differs from the path used for `auth`.
+- **"session is not authorized":** run step 3 again with the same `TG_SESSION_PATH`, adding `--new`.
+- **Your session shows up in Telegram as "telegram-mcp"** under **Settings → Devices**; ending it there logs the server out.
+
 ## Installation
 
 The extended tools are not in the upstream Homebrew, npm or release builds. Build from source.
@@ -423,23 +569,7 @@ claude mcp add telegram \
   -- <path-to>/telegram-mcp
 ```
 
-**Claude Desktop** (`~/Library/Application Support/Claude/claude_desktop_config.json` on macOS, `%APPDATA%\Claude\claude_desktop_config.json` on Windows):
-
-```json
-{
-  "mcpServers": {
-    "telegram": {
-      "command": "<path-to>/telegram-mcp",
-      "env": {
-        "TG_APP_ID": "<your-api-id>",
-        "TG_API_HASH": "<your-api-hash>",
-        "TG_SESSION_PATH": "<path-to>/session.db",
-        "HOME": "<path-to-your-home-directory>"
-      }
-    }
-  }
-}
-```
+**Claude Desktop:** see [Setup with Claude Desktop](#setup-with-claude-desktop).
 
 **Cursor:**
 
