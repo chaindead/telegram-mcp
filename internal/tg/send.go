@@ -65,70 +65,94 @@ func (c *Client) SendMessage(args SendArguments) (*mcp.ToolResponse, error) {
 
 	rsp := SendResponse{Chat: args.Name}
 	err = c.do(func(ctx context.Context, _ *telegram.Client, api *tg.Client) error {
-		peer, err := c.resolveTarget(ctx, api, args.Name, TierWrite)
-		if err != nil {
-			return err
-		}
-		if err := c.checkRecipient(ctx, api, peer); err != nil {
-			return err
-		}
-
-		kind, id := inputPeerKindID(peer)
-		peerKey := peerKey(kind, id)
-		hash := textHash(args.Text)
-
-		// Sends are serialized so the limits hold under concurrent tool calls.
-		c.sends.mu.Lock()
-		defer c.sends.mu.Unlock()
-
-		wait, err := c.sends.check(p, peerKey, hash)
-		if err != nil {
-			return err
-		}
-		if wait > 0 {
-			select {
-			case <-time.After(wait):
-			case <-ctx.Done():
-				return ctx.Err()
+		return c.guardedAction(ctx, api, args.Name, textHash(args.Text), !schedule.IsZero(), func(peer tg.InputPeerClass) (int, error) {
+			rid, err := randomID()
+			if err != nil {
+				return 0, err
 			}
-		}
+			req := &tg.MessagesSendMessageRequest{
+				Peer:     peer,
+				Message:  args.Text,
+				RandomID: rid,
+				Silent:   args.Silent,
+			}
+			if args.ReplyTo > 0 {
+				req.SetReplyTo(&tg.InputReplyToMessage{ReplyToMsgID: args.ReplyTo})
+			}
+			if !schedule.IsZero() {
+				req.SetScheduleDate(int(schedule.Unix()))
+			}
 
-		rid, err := randomID()
-		if err != nil {
-			return err
-		}
-		req := &tg.MessagesSendMessageRequest{
-			Peer:     peer,
-			Message:  args.Text,
-			RandomID: rid,
-			Silent:   args.Silent,
-		}
-		if args.ReplyTo > 0 {
-			req.SetReplyTo(&tg.InputReplyToMessage{ReplyToMsgID: args.ReplyTo})
-		}
-		if !schedule.IsZero() {
-			req.SetScheduleDate(int(schedule.Unix()))
-		}
+			updates, err := api.MessagesSendMessage(ctx, req)
+			if err != nil {
+				return 0, fmt.Errorf("send: %w", err)
+			}
 
-		updates, err := api.MessagesSendMessage(ctx, req)
-		if err != nil {
-			return fmt.Errorf("send: %w", err)
-		}
-
-		rsp.Sent = true
-		rsp.MessageID = sentMessageID(updates, rid)
-		if !schedule.IsZero() {
-			rsp.ScheduledAt = schedule.Format(time.DateTime)
-		}
-		c.sends.record(peerKey, hash, rsp.MessageID, !schedule.IsZero())
-
-		return nil
+			rsp.Sent = true
+			rsp.MessageID = sentMessageID(updates, rid)
+			if !schedule.IsZero() {
+				rsp.ScheduledAt = schedule.Format(time.DateTime)
+			}
+			return rsp.MessageID, nil
+		})
 	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to send message: %w", err)
 	}
 
 	return jsonResponse(rsp)
+}
+
+// guardedAction runs something other people will see (a message, forward,
+// edit, pin, reaction, vote) under the send policy: sending must be enabled,
+// the chat must pass the access lists and the recipient check, the minimum
+// interval is waited out, and the action counts toward the hourly limit.
+// contentKey identifies the content for the same-text check; an empty key
+// skips the limits (for passive signals such as typing). fn returns the
+// affected message id for the send log.
+func (c *Client) guardedAction(ctx context.Context, api *tg.Client, chat, contentKey string, scheduled bool, fn func(peer tg.InputPeerClass) (int, error)) error {
+	p := c.sendPolicy
+	if !p.Enabled {
+		return errors.New("sending is disabled: set TG_ALLOW_SEND=1")
+	}
+	peer, err := c.resolveTarget(ctx, api, chat, TierWrite)
+	if err != nil {
+		return err
+	}
+	if err := c.checkRecipient(ctx, api, peer); err != nil {
+		return err
+	}
+
+	if contentKey == "" {
+		_, err := fn(peer)
+		return err
+	}
+
+	kind, id := inputPeerKindID(peer)
+	key := peerKey(kind, id)
+
+	// Serialized so the limits hold under concurrent tool calls.
+	c.sends.mu.Lock()
+	defer c.sends.mu.Unlock()
+
+	wait, err := c.sends.check(p, key, contentKey)
+	if err != nil {
+		return err
+	}
+	if wait > 0 {
+		select {
+		case <-time.After(wait):
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+
+	msgID, err := fn(peer)
+	if err != nil {
+		return err
+	}
+	c.sends.record(key, contentKey, msgID, scheduled)
+	return nil
 }
 
 // checkRecipient enforces the allow-list, or — without one — that the dialog
