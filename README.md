@@ -168,8 +168,11 @@ Files come straight from Telegram's own servers. MTProto encrypts and authentica
 |---|---|
 | `tg_wait_for_events` | Wait up to 50 s for new messages in private chats and groups. Only with `TG_EVENTS=1` |
 | `tg_get_messages_after` | Messages of a chat newer than a given id, oldest first, to catch up |
+| `tg_wait_for_new_message` | Wait until someone writes to you in a private chat; lists those chats without taking them |
+| `tg_wait_for_settled_message` | Wait until a private chat has been quiet for `settle_ms` after a burst of messages, then take that burst (chat, sender, count, id range) |
+| `tg_enable_incoming_feed`, `tg_disable_incoming_feed`, `tg_incoming_feed_status` | Write each settled burst as a JSON line to a local file (mode 0600) for a watcher such as `tail -F` |
 
-With `TG_EVENTS=1` the server keeps its connection open and receives Telegram updates. New messages are recorded in an in-memory log of `TG_EVENT_LOG_SIZE` entries (default 2000): chat, message id, sender, whether it was yours, whether it mentions you, topic and reply. Message text is never stored, nothing is written to disk, channel posts and blocked chats are skipped, and nothing from before the server started is replayed. Each result carries `boot` and `last_seq`: pass them back to get only newer events. When events were dropped from the log (`gap`) or the server restarted (`reset`), catch up with `tg_get_messages_after`.
+With `TG_EVENTS=1` the server keeps its connection open and receives Telegram updates. New messages are recorded in an in-memory log of `TG_EVENT_LOG_SIZE` entries (default 2000): chat, message id, sender, whether it was yours, whether it mentions you, topic and reply. Message text is never stored, nothing is written to disk, channel posts and blocked chats are skipped, and nothing from before the server started is replayed. Each result carries `boot` and `last_seq`: pass them back to get only newer events. Bursts count only private messages from people (not bots, not your own, not Saved Messages). The feed and `tg_wait_for_settled_message` take bursts from the same queue, so whichever looks first gets each one. The feed file is `incoming_feed.jsonl` next to the session (`TG_EVENT_FEED_FILE`); it holds names and message ids, no text. `TG_EVENT_FEED=1` starts the feed with the server. When events were dropped from the log (`gap`) or the server restarted (`reset`), catch up with `tg_get_messages_after`.
 
 ### Search and export
 
@@ -394,6 +397,8 @@ Every variable has a matching command-line flag.
 | `TG_UPLOAD_MAX_MB` | `--upload-max-mb` | `50` | Largest file or album the send tools upload |
 | `TG_EVENTS` | `--events` | off | Keep the connection open and record new messages for `tg_wait_for_events` |
 | `TG_EVENT_LOG_SIZE` | `--event-log-size` | `2000` | How many recent events are kept in memory |
+| `TG_EVENT_FEED_FILE` | `--event-feed-file` | `incoming_feed.jsonl` next to the session file | Where the incoming feed writes |
+| `TG_EVENT_FEED` | `--event-feed` | off | Start the incoming feed with the server |
 | `TG_PHONE_LOOKUPS_PER_DAY` | `--phone-lookups-per-day` | `10` | `tg_resolve_phone` lookups per rolling 24 hours, kept across restarts (`0` disables them) |
 | `TG_EXPOSED_TOOLS` | `--exposed-tools` | `default` | Which tools are offered, see [Tool tiers](#tool-tiers) |
 | `TG_ALLOWED_CHATS` | `--allowed-chats` | empty | Write and destructive tools only work in these chats |
