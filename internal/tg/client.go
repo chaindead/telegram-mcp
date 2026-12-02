@@ -6,6 +6,7 @@ type Client struct {
 	appID       int
 	appHash     string
 	sessionPath string
+	downloadDir string
 }
 
 func New(appID int, appHash, sessionPath string) *Client {
@@ -14,6 +15,12 @@ func New(appID int, appHash, sessionPath string) *Client {
 		appHash:     appHash,
 		sessionPath: sessionPath,
 	}
+}
+
+// WithDownloadDir sets the root directory for tg_download files.
+func (c *Client) WithDownloadDir(dir string) *Client {
+	c.downloadDir = dir
+	return c
 }
 
 func (c *Client) T() *telegram.Client {

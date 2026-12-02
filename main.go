@@ -36,6 +36,7 @@ func main() {
 
 	configDir := filepath.Join(homeDir, dir)
 	sesionPath := filepath.Join(configDir, "session.json")
+	downloadPath := filepath.Join(configDir, "downloads")
 
 	app := &cli.Command{
 		Name:  "telegram-mcp",
@@ -58,6 +59,12 @@ func main() {
 				Usage:   "Path to session file",
 				Value:   sesionPath,
 				Sources: cli.EnvVars("TG_SESSION_PATH"),
+			},
+			&cli.StringFlag{
+				Name:    "download-dir",
+				Usage:   "Root directory for tg_download files (one subdirectory per dialog)",
+				Value:   downloadPath,
+				Sources: cli.EnvVars("TG_DOWNLOAD_DIR"),
 			},
 			&cli.StringFlag{
 				Name:    "schema-version",

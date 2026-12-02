@@ -31,7 +31,7 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	server := mcp.NewServer(stdio.NewStdioServerTransport())
-	client := tg.New(int(appID), appHash, sessionPath)
+	client := tg.New(int(appID), appHash, sessionPath).WithDownloadDir(cmd.String("download-dir"))
 
 	if dryRun {
 		answer, err := client.GetMe(tg.EmptyArguments{})
@@ -100,6 +100,11 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 	err = server.RegisterTool("tg_dialog", "Get messages of telegram dialog", client.GetHistory)
 	if err != nil {
 		return fmt.Errorf("register dialogs tool: %w", err)
+	}
+
+	err = server.RegisterTool("tg_download", "Download photos and documents of dialog messages by message ID to a local directory", client.GetMedia)
+	if err != nil {
+		return fmt.Errorf("register download tool: %w", err)
 	}
 
 	err = server.RegisterTool("tg_send", "Send draft message to dialog", client.SendDraft)
