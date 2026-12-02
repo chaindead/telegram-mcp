@@ -39,8 +39,10 @@ This is a fork of [chaindead/telegram-mcp](https://github.com/chaindead/telegram
 | `tg_me` | Current account info |
 | `tg_dialogs` | List dialogs (users, bots, groups, channels), about 100 per page, optional unread-only filter |
 | `tg_dialog` | Messages of one dialog, 50 per page, with message ids, senders and replies |
-| `tg_read` | Mark a dialog as read |
+| `tg_read` | Mark a dialog as read, all of it or up to `max_id` |
 | `tg_send` | Save a draft in a dialog. Nothing is sent: you press Send in Telegram |
+| `tg_clear_draft` | Delete the draft in a dialog |
+| `tg_set_default_send_as` | Choose whether you or one of your channels posts by default in a supergroup or in channel comments |
 
 ### Chats and topics
 
@@ -162,7 +164,17 @@ Telegram's search matches words, not exact phrases. Searching all chats does not
 
 | Tool | What it does |
 |---|---|
-| `tg_send_message` | Send a text message, optionally as a reply, silently, or scheduled with Telegram (`schedule_at`). Only registered when sending is enabled |
+| `tg_send_message` | Send a text message, optionally as a reply, silently, or scheduled with Telegram (`schedule_at`) |
+| `tg_forward_messages` | Forward up to 20 messages; `hide_author` sends copies without the "Forwarded from" header |
+| `tg_edit_message` | Change the text of your own message |
+| `tg_pin_message`, `tg_unpin_message` | Pin (silent unless `notify`) or unpin a message |
+| `tg_send_reaction`, `tg_remove_reaction` | Put an emoji reaction on a message, or remove yours |
+| `tg_create_poll` | Send a poll or a quiz |
+| `tg_vote_poll` | Vote by option index; an empty list takes the vote back |
+| `tg_send_contact` | Send a contact card with a phone number |
+| `tg_send_typing` | Show "typing…" or another activity for about 5 seconds |
+
+These tools exist only when sending is enabled. Everything in this table except `tg_send_typing` counts toward the same hourly limit and recipient rules as `tg_send_message`.
 
 ## Dialog names
 
@@ -363,15 +375,15 @@ claude mcp add telegram \
 
 ### Sending messages
 
-`tg_send_message` exists only when `TG_ALLOW_SEND=1`. Even then it refuses before contacting Telegram unless the recipient is allowed:
+`tg_send_message` and the other tools in [Sending](#sending-opt-in) exist only when `TG_ALLOW_SEND=1`. Even then they refuse before contacting Telegram unless the recipient is allowed:
 
 - With `TG_SEND_ALLOW` set (for example `me,my_channel,usr[123:456]`), only those dialogs.
 - Without it: people you already have messages with, groups you are a member of, and channels you own or can post in as an admin.
 
 Limits, kept in the SQLite send log:
 
-- at least 3 seconds between messages,
-- at most `TG_SEND_MAX_PER_HOUR` messages per hour (default 20),
+- at least 3 seconds between actions,
+- at most `TG_SEND_MAX_PER_HOUR` actions per hour (default 20); messages, forwards, edits, pins, reactions, polls, votes and contact cards all count,
 - the same text to at most 2 different chats per hour.
 
 The server never pays for messages, so it cannot reach users who charge Stars for incoming messages.
