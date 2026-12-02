@@ -142,6 +142,10 @@ func (c *Client) Tools() []Tool {
 		NewTool(c, "tg_toggle_slow_mode", "Set slow mode in a supergroup (0 turns it off)", TierDestructive, c.ToggleSlowMode),
 		NewTool(c, "tg_export_chat_invite", "Create a new invite link for a group or channel you administer (optionally expiring, limited or needing approval). Anyone with the link can join", TierDestructive, c.ExportChatInvite),
 		NewTool(c, "tg_join_chat_by_link", fmt.Sprintf("Join a group or channel by invite link (t.me/+…). Checks the link first; at most %d joins per hour", joinsPerHour), TierDestructive, c.JoinChatByLink),
+		NewTool(c, "tg_delete_contact", "Remove up to 10 users from your address book (chats stay)", TierDestructive, c.DeleteContact),
+		NewTool(c, "tg_block_user", "Block a user or bot: they can no longer message or call you", TierDestructive, c.BlockUser),
+		NewTool(c, "tg_unblock_user", "Unblock a user or bot", TierDestructive, c.UnblockUser),
+		NewTool(c, "tg_import_contacts", "Add up to 10 people to your contacts by phone number; every number counts toward the daily phone lookup cap", TierDestructive, c.ImportContacts),
 		NewTool(c, "tg_unpin_all_messages", "Unpin every pinned message in a chat or forum topic", TierDestructive, c.UnpinAllMessages),
 	)
 

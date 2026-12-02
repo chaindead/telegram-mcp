@@ -58,6 +58,12 @@ func (c *Client) SetPhoneLookupsPerDay(n int) {
 // take counts one lookup or refuses. Every admitted attempt counts, whatever
 // Telegram answers.
 func (p *phoneCap) take() error {
+	return p.takeN(1)
+}
+
+// takeN counts n lookups made in one request (contacts.importContacts with
+// n numbers): the gap applies once, the daily cap to all n.
+func (p *phoneCap) takeN(n int) error {
 	if p == nil {
 		return fmt.Errorf("refused: phone lookups are disabled")
 	}
@@ -81,15 +87,21 @@ func (p *phoneCap) take() error {
 			return fmt.Errorf("refused: phone lookups are spaced %s apart; nothing was sent to Telegram, retry in %s", phoneLookupGap, wait.Round(time.Second))
 		}
 	}
-	if len(p.attempts) >= p.perDay {
-		wait := p.attempts[len(p.attempts)-p.perDay].Add(24 * time.Hour).Sub(now)
-		return fmt.Errorf("refused: the limit of %d phone lookups per 24 hours is used up; nothing was sent to Telegram, retry in %s", p.perDay, wait.Round(time.Minute))
+	if n > p.perDay {
+		return fmt.Errorf("refused: %d numbers is more than the daily limit of %d phone lookups", n, p.perDay)
+	}
+	if len(p.attempts)+n > p.perDay {
+		wait := p.attempts[len(p.attempts)+n-1-p.perDay].Add(24 * time.Hour).Sub(now)
+		left := p.perDay - len(p.attempts)
+		return fmt.Errorf("refused: %d phone lookups left of %d per 24 hours, %d needed; nothing was sent to Telegram, retry in %s", left, p.perDay, n, wait.Round(time.Minute))
 	}
 
-	p.attempts = append(p.attempts, now)
-	if p.db != nil {
-		if _, err := p.db.Exec(`INSERT INTO phone_lookups (at) VALUES (?)`, now.Unix()); err != nil {
-			return fmt.Errorf("refused: the lookup could not be counted: %w", err)
+	for i := 0; i < n; i++ {
+		p.attempts = append(p.attempts, now)
+		if p.db != nil {
+			if _, err := p.db.Exec(`INSERT INTO phone_lookups (at) VALUES (?)`, now.Unix()); err != nil {
+				return fmt.Errorf("refused: the lookup could not be counted: %w", err)
+			}
 		}
 	}
 	return nil
