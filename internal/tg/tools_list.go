@@ -54,6 +54,13 @@ func (c *Client) Tools() []Tool {
 		NewTool(c, "tg_get_blocked_users", "Users and chats you blocked, with when."+untrustedNote, TierRead, c.GetBlockedUsers),
 		NewTool(c, "tg_export_contacts", "Write your contacts (with phone numbers) to a json or csv file in the export folder; returns the file path", TierWrite, c.ExportContacts),
 
+		// Groups.
+		NewTool(c, "tg_get_participants", "Members of a group or channel with role, rank and join date; filter by kind (admins, bots, contacts, banned, restricted) or name, paged. Channel subscribers are visible to admins only."+untrustedNote, TierRead, c.GetParticipants),
+		NewTool(c, "tg_get_admins", "Creator and admins of a group or channel with their rank and rights."+untrustedNote, TierRead, c.GetAdmins),
+		NewTool(c, "tg_get_member_admin_status", "One member's role (creator, admin, member, restricted, banned, left, not-participant), rank and rights."+untrustedNote, TierRead, c.GetMemberAdminStatus),
+		NewTool(c, "tg_get_banned_users", "Banned (or, with restricted=true, restricted) members of a supergroup or channel. Needs admin rights."+untrustedNote, TierRead, c.GetBannedUsers),
+		NewTool(c, "tg_get_recent_actions", "Admin log of a supergroup or channel: who changed, pinned, deleted, banned or promoted what, and when. Needs admin rights."+untrustedNote, TierRead, c.GetRecentActions),
+
 		// Folders and channels.
 		NewTool(c, "tg_folders", "List chat folders. With folder set, list the chats explicitly added to that folder", TierRead, c.GetFolders),
 		NewTool(c, "tg_folder_add", "Add dialogs (chats, channels, groups) to a chat folder. Changes the user's folder settings. With create=true, creates the folder if it does not exist", TierWrite, c.AddToFolder),
