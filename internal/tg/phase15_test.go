@@ -155,7 +155,7 @@ func TestGetPrivacySettings(t *testing.T) {
 		t.Fatal("unknown key must fail without a request")
 	}
 	mock.ExpectCall(&tg.AccountGetPrivacyRequest{Key: &tg.InputPrivacyKeyStatusTimestamp{}}).ThenResult(&tg.AccountPrivacyRules{
-		Rules: []tg.PrivacyRuleClass{&tg.PrivacyValueAllowContacts{}, &tg.PrivacyValueDisallowUsers{Users: []int64{1}}, &tg.PrivacyValueAllowPremium{}},
+		Rules: []tg.PrivacyRuleClass{&tg.PrivacyValueAllowContacts{}, &tg.PrivacyValueDisallowUsers{Users: []int64{1}}, &tg.PrivacyValueAllowPremium{}, &tg.PrivacyValueDisallowAll{}},
 		Users: []tg.UserClass{testUser(1, 11, "Ann", "ann")},
 	})
 	rsp, err := c.GetPrivacySettings(PrivacyArguments{Keys: []string{"last_seen"}})

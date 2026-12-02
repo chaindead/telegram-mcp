@@ -364,17 +364,18 @@ func (e *entities) refs(kind string, ids []int64) []ChatRef {
 
 func privacySetting(name string, r *tg.AccountPrivacyRules) PrivacySetting {
 	e := newEntities(r.Users, r.Chats)
+	// Telegram stores "my contacts" as allow-contacts + disallow-all, so the
+	// default is the widest allow rule present, not the last rule.
 	s := PrivacySetting{Key: name, Default: "nobody"}
 	for _, rule := range r.Rules {
 		switch v := rule.(type) {
 		case *tg.PrivacyValueAllowAll:
 			s.Default = "everybody"
 		case *tg.PrivacyValueAllowContacts:
-			if s.Default == "nobody" {
+			if s.Default != "everybody" {
 				s.Default = "contacts"
 			}
 		case *tg.PrivacyValueDisallowAll:
-			s.Default = "nobody"
 		case *tg.PrivacyValueDisallowContacts:
 			s.Disallow = append(s.Disallow, "contacts")
 		case *tg.PrivacyValueAllowCloseFriends:
