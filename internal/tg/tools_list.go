@@ -21,6 +21,7 @@ func (c *Client) Tools() []Tool {
 		NewTool(c, "tg_archive_chat", "Move a chat to the Archive", TierWrite, c.ArchiveChat),
 		NewTool(c, "tg_unarchive_chat", "Move a chat out of the Archive", TierWrite, c.UnarchiveChat),
 		NewTool(c, "tg_mark_topic_as_read", "Mark all messages of a forum topic as read", TierWrite, c.MarkTopicAsRead),
+		NewTool(c, "tg_check_chat_invite", "Preview an invite link (t.me/+…) without joining: title, type, member count, whether you are already in. Read-only", TierRead, c.CheckChatInvite),
 		NewTool(c, "tg_subscribe_public_channel", fmt.Sprintf("Join a public channel or supergroup by @username (no invite links). Members and admins can see you joined. At most %d joins per hour", joinsPerHour), TierWrite, c.SubscribePublicChannel),
 		NewTool(c, "tg_clear_draft", "Delete the unsent draft in a chat", TierWrite, c.ClearDraft),
 		NewTool(c, "tg_set_default_send_as", "Choose which identity (you or one of your channels) posts by default in a supergroup or channel comments. Changes a chat setting", TierWrite, c.SetDefaultSendAs),
@@ -139,6 +140,8 @@ func (c *Client) Tools() []Tool {
 		NewTool(c, "tg_remove_user", "Remove a member from a group without a lasting ban", TierDestructive, c.RemoveUser),
 		NewTool(c, "tg_set_default_chat_permissions", "Set what all members of a group may not do (replaces the current list)", TierDestructive, c.SetDefaultChatPermissions),
 		NewTool(c, "tg_toggle_slow_mode", "Set slow mode in a supergroup (0 turns it off)", TierDestructive, c.ToggleSlowMode),
+		NewTool(c, "tg_export_chat_invite", "Create a new invite link for a group or channel you administer (optionally expiring, limited or needing approval). Anyone with the link can join", TierDestructive, c.ExportChatInvite),
+		NewTool(c, "tg_join_chat_by_link", fmt.Sprintf("Join a group or channel by invite link (t.me/+…). Checks the link first; at most %d joins per hour", joinsPerHour), TierDestructive, c.JoinChatByLink),
 		NewTool(c, "tg_unpin_all_messages", "Unpin every pinned message in a chat or forum topic", TierDestructive, c.UnpinAllMessages),
 	)
 

@@ -42,6 +42,8 @@ var toolAliases = map[string]string{
 	"upload_file":              "send_file",
 	"add_chat_to_folder":       "folder_add",
 	"delete_message":           "delete_messages",
+	"get_invite_link":          "export_chat_invite",
+	"import_chat_invite":       "join_chat_by_link",
 	"delete_messages_bulk":     "delete_messages",
 	"delete_scheduled_message": "delete_scheduled_messages",
 	"remove_chat_from_folder":  "folder_remove",
