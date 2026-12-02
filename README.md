@@ -61,6 +61,7 @@ This is a fork of [chaindead/telegram-mcp](https://github.com/chaindead/telegram
 | `tg_mute_chat`, `tg_unmute_chat` | Mute notifications for a while (`for`: `8h`, `2d`) or until unmuted, or turn them back on |
 | `tg_archive_chat`, `tg_unarchive_chat` | Move a chat into or out of the Archive |
 | `tg_mark_topic_as_read` | Mark a forum topic as read |
+| `tg_check_chat_invite` | Preview an invite link without joining: title, type, members, whether you are already in |
 | `tg_subscribe_public_channel` | Join a public channel or supergroup by `@username`; invite links are refused, at most 5 joins per hour |
 
 `chat_id` values are marked ids (Bot API style): `-100…` for channels and supergroups, `-…` for basic groups, the plain id for users. Every tool accepts them back.
@@ -222,6 +223,8 @@ These tools exist only when sending is enabled. Everything in this table except 
 | `tg_remove_user` | Remove a member without a lasting ban |
 | `tg_set_default_chat_permissions` | Set what members may not do (send media, polls, pin, invite...) |
 | `tg_toggle_slow_mode` | Slow mode in a supergroup: off, 10 s up to 1 h |
+| `tg_export_chat_invite` | Create a new invite link (optionally expiring, limited to N people, or needing approval) |
+| `tg_join_chat_by_link` | Join by an invite link (`t.me/+…`); checks the link first and counts toward the 5 joins per hour |
 
 These tools exist only when named in `TG_EXPOSED_TOOLS` (for example `default+delete_messages`), and every call needs `confirm: true`. `tg_delete_messages` first checks that each id really is a message of that chat: in private chats and basic groups Telegram numbers messages per account, so an id from another chat is never deleted. The result lists ids that were not found and ids skipped because someone else wrote them.
 
