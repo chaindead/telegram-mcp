@@ -76,6 +76,15 @@ func (c *Client) Tools() []Tool {
 		NewTool(c, "tg_get_custom_emoji_packs", "Your installed custom emoji packs, featured packs, or packs matching a keyword."+untrustedNote, TierRead, c.GetCustomEmojiPacks),
 		NewTool(c, "tg_get_custom_emoji_pack", "The emojis of one custom emoji (or sticker) pack, with document ids for use in messages."+untrustedNote, TierRead, c.GetCustomEmojiPack),
 
+		// Media.
+		NewTool(c, "tg_get_media_info", "What a message's media is: type, file name, size, dimensions, duration, link preview, poll, location or contact. Does not download."+untrustedNote, TierRead, c.GetMediaInfo),
+		NewTool(c, "tg_inspect_document", "Read a message's image (returned as an image), PDF text or text file, up to 20 MB, without saving it."+untrustedNote, TierRead, c.InspectDocument),
+		NewTool(c, "tg_get_sticker_sets", "Your installed sticker packs.", TierRead, c.GetStickerSets),
+		NewTool(c, "tg_get_gif_search", "Find GIFs in your own chats by the text sent with them."+untrustedNote, TierRead, c.GetGifSearch),
+		NewTool(c, "tg_download_media", "Save a message's photo or file into the download folder. First call (no confirm) returns size and estimated time for the user to approve; confirm=true starts a background download (job_id). Size capped by TG_DOWNLOAD_MAX_MB; refused for chats that forbid saving", TierWrite, c.DownloadMedia),
+		NewTool(c, "tg_download_status", "Progress of downloads started with tg_download_media: downloaded bytes, percent, speed, time left, and the file path and sha256 when done.", TierRead, c.DownloadStatus),
+		NewTool(c, "tg_cancel_download", "Stop a running download; the partial file is deleted.", TierWrite, c.CancelDownload),
+
 		// Folders and channels.
 		NewTool(c, "tg_folders", "List chat folders. With folder set, list the chats explicitly added to that folder", TierRead, c.GetFolders),
 		NewTool(c, "tg_folder_add", "Add dialogs (chats, channels, groups) to a chat folder. Changes the user's folder settings. With create=true, creates the folder if it does not exist", TierWrite, c.AddToFolder),

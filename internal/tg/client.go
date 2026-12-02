@@ -35,6 +35,10 @@ type Client struct {
 	phones     *phoneCap
 	contacts   contactsCache
 
+	downloadDir string
+	downloadMax int64
+	downloads   downloadJobs
+
 	// testAPI replaces the Telegram connection in unit tests (tgmock).
 	testAPI *tg.Client
 

@@ -5,6 +5,7 @@ go 1.24.0
 require (
 	github.com/gotd/td v0.121.0
 	github.com/invopop/jsonschema v0.12.0
+	github.com/ledongthuc/pdf v0.0.0-20240201131950-da5b75280b06
 	github.com/metoro-io/mcp-golang v0.8.0
 	github.com/pkg/errors v0.9.1
 	github.com/rs/zerolog v1.34.0

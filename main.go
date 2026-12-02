@@ -92,6 +92,17 @@ func main() {
 				Sources: cli.EnvVars("TG_EXPORT_DIR"),
 			},
 			&cli.StringFlag{
+				Name:    "download-dir",
+				Usage:   "Folder tg_download_media writes to (default: downloads/ next to the session file)",
+				Sources: cli.EnvVars("TG_DOWNLOAD_DIR"),
+			},
+			&cli.IntFlag{
+				Name:    "download-max-mb",
+				Usage:   "Largest file tg_download_media saves, in MB",
+				Value:   200,
+				Sources: cli.EnvVars("TG_DOWNLOAD_MAX_MB"),
+			},
+			&cli.StringFlag{
 				Name:    "exposed-tools",
 				Usage:   "Which tools to offer: default (read+write), read-only or all, then +name,... / -name,...",
 				Sources: cli.EnvVars("TG_EXPOSED_TOOLS"),

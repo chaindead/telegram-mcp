@@ -52,6 +52,12 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 		exportDir = filepath.Join(filepath.Dir(sessionPath), "exports")
 	}
 	client.SetExportDir(exportDir)
+
+	downloadDir := cmd.String("download-dir")
+	if downloadDir == "" {
+		downloadDir = filepath.Join(filepath.Dir(sessionPath), "downloads")
+	}
+	client.SetDownloadDir(downloadDir, int(cmd.Int("download-max-mb")))
 	client.SetChatAccess(cleanList(cmd.StringSlice("allowed-chats")), cleanList(cmd.StringSlice("blocked-chats")))
 
 	if dryRun {
