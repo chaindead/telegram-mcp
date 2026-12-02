@@ -230,6 +230,8 @@ These tools exist only when sending is enabled. Everything in this table except 
 | `tg_update_profile` | Change your first name, last name or bio |
 | `tg_set_profile_photo`, `tg_delete_profile_photo` | Set your profile photo from the upload folder, or delete the current one (or given ids) |
 | `tg_set_privacy_settings` | Change one privacy setting: who by default (`everybody`, `contacts`, `nobody`) plus user or group exceptions. Existing exceptions are kept unless `replace_exceptions` |
+| `tg_delete_folder` | Delete a chat folder; its chats stay. Shared folders are refused |
+| `tg_press_inline_button` | Press a bot's callback button, named by its exact text. Links are returned, never opened; buttons that need your 2FA password are refused |
 | `tg_join_chat_by_link` | Join by an invite link (`t.me/+…`); checks the link first and counts toward the 5 joins per hour |
 
 These tools exist only when named in `TG_EXPOSED_TOOLS` (for example `default+delete_messages`), and every call needs `confirm: true`. `tg_delete_messages` first checks that each id really is a message of that chat: in private chats and basic groups Telegram numbers messages per account, so an id from another chat is never deleted. The result lists ids that were not found and ids skipped because someone else wrote them.
