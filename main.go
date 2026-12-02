@@ -103,6 +103,17 @@ func main() {
 				Sources: cli.EnvVars("TG_DOWNLOAD_MAX_MB"),
 			},
 			&cli.StringFlag{
+				Name:    "upload-dir",
+				Usage:   "The only folder files may be sent from (default: uploads/ next to the session file)",
+				Sources: cli.EnvVars("TG_UPLOAD_DIR"),
+			},
+			&cli.IntFlag{
+				Name:    "upload-max-mb",
+				Usage:   "Largest file (or album) the send tools upload, in MB",
+				Value:   50,
+				Sources: cli.EnvVars("TG_UPLOAD_MAX_MB"),
+			},
+			&cli.StringFlag{
 				Name:    "exposed-tools",
 				Usage:   "Which tools to offer: default (read+write), read-only or all, then +name,... / -name,...",
 				Sources: cli.EnvVars("TG_EXPOSED_TOOLS"),

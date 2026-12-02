@@ -34,7 +34,7 @@ func safetyMiddlewares() []telegram.Middleware {
 	files := rate.NewLimiter(rate.Limit(filePartsPerSecond), filePartsBurst)
 	limiterFor := func(input bin.Encoder) *rate.Limiter {
 		switch input.(type) {
-		case *tg.UploadGetFileRequest, *tg.UploadGetFileHashesRequest:
+		case *tg.UploadGetFileRequest, *tg.UploadGetFileHashesRequest, *tg.UploadSaveFilePartRequest, *tg.UploadSaveBigFilePartRequest:
 			return files
 		}
 		return general

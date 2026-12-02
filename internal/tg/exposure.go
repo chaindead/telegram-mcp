@@ -39,6 +39,7 @@ var toolAliases = map[string]string{
 	"reply_to_message":       "send_message",
 	"send_scheduled_message": "send_message",
 	"forward_message":        "forward_messages",
+	"upload_file":            "send_file",
 	"save_draft":             "send",
 	"mark_as_read":           "read",
 	"mark_messages_read":     "read",

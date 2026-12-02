@@ -37,6 +37,8 @@ type Client struct {
 
 	downloadDir string
 	downloadMax int64
+	uploadDir   string
+	uploadMax   int64
 	downloads   downloadJobs
 
 	// testAPI replaces the Telegram connection in unit tests (tgmock).

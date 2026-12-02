@@ -85,6 +85,7 @@ func (c *Client) Tools() []Tool {
 		NewTool(c, "tg_get_gif_search", "Find GIFs in your own chats by the text sent with them."+untrustedNote, TierRead, c.GetGifSearch),
 		NewTool(c, "tg_download_media", "Save a message's photo or file into the download folder. First call (no confirm) returns size and estimated time for the user to approve; confirm=true starts a background download (job_id). Size capped by TG_DOWNLOAD_MAX_MB; refused for chats that forbid saving", TierWrite, c.DownloadMedia),
 		NewTool(c, "tg_download_status", "Progress of downloads started with tg_download_media: downloaded bytes, percent, speed, time left, and the file path and sha256 when done.", TierRead, c.DownloadStatus),
+		NewTool(c, "tg_list_upload_files", "List the files in the upload folder, the only place the send tools take files from. Local only", TierRead, c.ListUploadFiles),
 		NewTool(c, "tg_cancel_download", "Stop a running download; the partial file is deleted.", TierWrite, c.CancelDownload),
 
 		// Folders and channels.
@@ -119,6 +120,12 @@ func (c *Client) Tools() []Tool {
 			NewTool(c, "tg_create_poll", "Send a poll or quiz. Really sends."+limit, TierWrite, c.CreatePoll),
 			NewTool(c, "tg_vote_poll", "Vote in a poll (options by index; empty takes the vote back)."+limit, TierWrite, c.VotePoll),
 			NewTool(c, "tg_send_contact", "Send a contact card with a phone number. Really sends someone's number: only when the user asked."+limit, TierWrite, c.SendContact),
+			NewTool(c, "tg_send_file", "Send a file from the upload folder: jpg/png as a photo, videos and audio playable, anything else as a file (as_document keeps photos uncompressed). Really sends."+limit, TierWrite, c.SendFile),
+			NewTool(c, "tg_send_album", "Send 2 to 10 files from the upload folder as one album. Really sends."+limit, TierWrite, c.SendAlbum),
+			NewTool(c, "tg_send_voice", "Send an .ogg (Opus) file from the upload folder as a voice message. Really sends."+limit, TierWrite, c.SendVoice),
+			NewTool(c, "tg_send_gif", "Send a .gif or silent .mp4 from the upload folder as an animation. Really sends."+limit, TierWrite, c.SendGIF),
+			NewTool(c, "tg_send_sticker", "Send a sticker from an installed set (by emoji or index) or a .webp file from the upload folder. Really sends."+limit, TierWrite, c.SendSticker),
+			NewTool(c, "tg_edit_message_media", "Replace the photo or file of your own message with a file from the upload folder. Others see the edit."+limit, TierWrite, c.EditMessageMedia),
 			NewTool(c, "tg_send_typing", "Show 'typing…' (or another activity) in a chat for about 5 seconds. Not counted toward the limit", TierWrite, c.SendTyping),
 		)
 	}
