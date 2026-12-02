@@ -116,6 +116,14 @@ func (c *Client) Tools() []Tool {
 		NewTool(c, "tg_export", "Export one chat's messages for a period (default last 24h) to a md, jsonl or csv file in the export folder; returns the file path. Read-only on Telegram", TierWrite, c.Export),
 	}
 
+	// Destructive: hidden unless TG_EXPOSED_TOOLS exposes them, and every call needs confirm=true.
+	tools = append(tools,
+		NewTool(c, "tg_delete_messages", "Delete up to 100 messages of one chat. Only your own unless include_others; for everyone unless only_for_me (channels and supergroups: always for everyone). Cannot be undone", TierDestructive, c.DeleteMessages),
+		NewTool(c, "tg_delete_chat_history", "Delete the whole message history of a private chat, basic group or supergroup (for everyone unless only_for_me). Cannot be undone", TierDestructive, c.DeleteChatHistory),
+		NewTool(c, "tg_delete_scheduled_messages", "Cancel scheduled messages of a chat (ids from tg_get_scheduled_messages)", TierDestructive, c.DeleteScheduledMessages),
+		NewTool(c, "tg_unpin_all_messages", "Unpin every pinned message in a chat or forum topic", TierDestructive, c.UnpinAllMessages),
+	)
+
 	if c.sendPolicy.Enabled {
 		tools = append(tools, NewTool(c, "tg_send_message",
 			fmt.Sprintf("Send a text message from the user's account (or schedule it with schedule_at). Really sends: use only when the user asked to send. Limited to existing conversations or TG_SEND_ALLOW, max %d per hour", c.sendPolicy.MaxPerHour),
