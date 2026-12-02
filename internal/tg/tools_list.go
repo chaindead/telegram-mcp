@@ -150,6 +150,8 @@ func (c *Client) Tools() []Tool {
 		NewTool(c, "tg_set_profile_photo", "Set your profile photo from a jpg/png in the upload folder. Everyone sees it", TierDestructive, c.SetProfilePhoto),
 		NewTool(c, "tg_delete_profile_photo", "Delete your current profile photo, or the given photo ids from tg_get_user_photos", TierDestructive, c.DeleteProfilePhoto),
 		NewTool(c, "tg_set_privacy_settings", "Change one privacy setting (who sees last seen, phone, photo...). Keeps existing exceptions unless replace_exceptions", TierDestructive, c.SetPrivacySettings),
+		NewTool(c, "tg_delete_folder", "Delete a chat folder (the chats in it stay). Shared folders are refused", TierDestructive, c.DeleteFolder),
+		NewTool(c, "tg_press_inline_button", "Press a bot's callback button, named by its exact text (see tg_list_inline_buttons). A button can confirm an order or a payment. Links are returned, never opened; buttons needing the 2FA password are refused", TierDestructive, c.PressInlineButton),
 		NewTool(c, "tg_unpin_all_messages", "Unpin every pinned message in a chat or forum topic", TierDestructive, c.UnpinAllMessages),
 	)
 
