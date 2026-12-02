@@ -216,6 +216,12 @@ These tools exist only when sending is enabled. Everything in this table except 
 | `tg_edit_chat_title`, `tg_edit_chat_about` | Rename a group or channel, or change its description |
 | `tg_edit_chat_photo`, `tg_delete_chat_photo` | Set a group or channel photo from the upload folder, or remove it |
 | `tg_delete_forum_topic` | Delete a forum topic with its messages |
+| `tg_invite_to_group` | Add up to 20 users to a group or channel (they are not asked) |
+| `tg_promote_admin`, `tg_edit_admin_rights`, `tg_demote_admin` | Make a member admin, change their rights, or take them away. Default rights never include adding admins |
+| `tg_ban_user`, `tg_unban_user` | Ban a member from a supergroup or channel (forever or for a while), or lift the ban |
+| `tg_remove_user` | Remove a member without a lasting ban |
+| `tg_set_default_chat_permissions` | Set what members may not do (send media, polls, pin, invite...) |
+| `tg_toggle_slow_mode` | Slow mode in a supergroup: off, 10 s up to 1 h |
 
 These tools exist only when named in `TG_EXPOSED_TOOLS` (for example `default+delete_messages`), and every call needs `confirm: true`. `tg_delete_messages` first checks that each id really is a message of that chat: in private chats and basic groups Telegram numbers messages per account, so an id from another chat is never deleted. The result lists ids that were not found and ids skipped because someone else wrote them.
 
