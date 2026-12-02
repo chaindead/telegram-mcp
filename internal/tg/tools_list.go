@@ -93,6 +93,11 @@ func (c *Client) Tools() []Tool {
 		// Media.
 		NewTool(c, "tg_get_media_info", "What a message's media is: type, file name, size, dimensions, duration, link preview, poll, location or contact. Does not download."+untrustedNote, TierRead, c.GetMediaInfo),
 		NewTool(c, "tg_inspect_document", "Read a message's image (returned as an image), PDF text or text file, up to 20 MB, without saving it."+untrustedNote, TierRead, c.InspectDocument),
+		NewTool(c, "tg_list_photos", "List a chat's profile photos (avatars) or the photos posted in it, with ids for tg_open_photo. Read-only", TierRead, c.ListPhotos),
+		NewTool(c, "tg_open_photo", "Show one photo: an avatar by photo_id (default the current one) or a posted photo by message_id. Returned as an image; nothing is saved. Read-only", TierRead, c.OpenPhoto),
+		NewTool(c, "tg_get_photo_sheet", "Show up to 12 of a chat's avatars or posted photos as one labelled contact sheet image. Read-only", TierRead, c.GetPhotoSheet),
+		NewTool(c, "tg_view_video", "Look at a video, video note or GIF: up to 16 frames (evenly spaced over an optional start-end window) as images. Needs ffmpeg; no sound is transcribed. Read-only", TierRead, c.ViewVideo),
+		NewTool(c, "tg_preview_custom_emoji", "Show a custom emoji (its static picture) by document id. Read-only", TierRead, c.PreviewCustomEmoji),
 		NewTool(c, "tg_get_sticker_sets", "Your installed sticker packs.", TierRead, c.GetStickerSets),
 		NewTool(c, "tg_get_gif_search", "Find GIFs in your own chats by the text sent with them."+untrustedNote, TierRead, c.GetGifSearch),
 		NewTool(c, "tg_download_media", "Save a message's photo or file into the download folder. First call (no confirm) returns size and estimated time for the user to approve; confirm=true starts a background download (job_id). Size capped by TG_DOWNLOAD_MAX_MB; refused for chats that forbid saving", TierWrite, c.DownloadMedia),
