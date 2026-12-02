@@ -201,6 +201,17 @@ Files are taken only from the upload folder (`TG_UPLOAD_DIR`, default `uploads/`
 
 These tools exist only when sending is enabled. Everything in this table except `tg_send_typing` counts toward the same hourly limit and recipient rules as `tg_send_message`.
 
+### Deleting (destructive, off by default)
+
+| Tool | What it does |
+|---|---|
+| `tg_delete_messages` | Delete up to 100 messages of one chat. Only your own unless `include_others`; for everyone unless `only_for_me` (channels and supergroups always delete for everyone) |
+| `tg_delete_chat_history` | Delete a whole private chat, basic group or supergroup history |
+| `tg_delete_scheduled_messages` | Cancel scheduled messages |
+| `tg_unpin_all_messages` | Unpin everything in a chat or forum topic |
+
+These tools exist only when named in `TG_EXPOSED_TOOLS` (for example `default+delete_messages`), and every call needs `confirm: true`. `tg_delete_messages` first checks that each id really is a message of that chat: in private chats and basic groups Telegram numbers messages per account, so an id from another chat is never deleted. The result lists ids that were not found and ids skipped because someone else wrote them.
+
 ## Dialog names
 
 Tools address dialogs by the `name` returned from `tg_dialogs`:
@@ -234,6 +245,7 @@ TG_EXPOSED_TOOLS=default                    # read + write (the default)
 TG_EXPOSED_TOOLS=read-only                  # read tools only
 TG_EXPOSED_TOOLS=read-only+send,folder_add  # read tools plus two write tools
 TG_EXPOSED_TOOLS=default-export             # everything by default except tg_export
+TG_EXPOSED_TOOLS=default+delete_messages    # default plus one destructive tool
 TG_EXPOSED_TOOLS=all                        # includes destructive tools
 ```
 
