@@ -162,6 +162,15 @@ Files come straight from Telegram's own servers. MTProto encrypts and authentica
 | `tg_get_chatlist_invite` | Preview a shared folder link (`t.me/addlist/…`) without joining |
 | `tg_recommended_channels` | Channels similar to a given channel, or Telegram's recommendations for your account |
 
+### Events (opt-in)
+
+| Tool | What it does |
+|---|---|
+| `tg_wait_for_events` | Wait up to 50 s for new messages in private chats and groups. Only with `TG_EVENTS=1` |
+| `tg_get_messages_after` | Messages of a chat newer than a given id, oldest first, to catch up |
+
+With `TG_EVENTS=1` the server keeps its connection open and receives Telegram updates. New messages are recorded in an in-memory log of `TG_EVENT_LOG_SIZE` entries (default 2000): chat, message id, sender, whether it was yours, whether it mentions you, topic and reply. Message text is never stored, nothing is written to disk, channel posts and blocked chats are skipped, and nothing from before the server started is replayed. Each result carries `boot` and `last_seq`: pass them back to get only newer events. When events were dropped from the log (`gap`) or the server restarted (`reset`), catch up with `tg_get_messages_after`.
+
 ### Search and export
 
 | Tool | What it does |
@@ -383,6 +392,8 @@ Every variable has a matching command-line flag.
 | `TG_DOWNLOAD_MAX_MB` | `--download-max-mb` | `200` | Largest file `tg_download_media` saves |
 | `TG_UPLOAD_DIR` | `--upload-dir` | `uploads/` next to the session file | The only folder the send tools take files from |
 | `TG_UPLOAD_MAX_MB` | `--upload-max-mb` | `50` | Largest file or album the send tools upload |
+| `TG_EVENTS` | `--events` | off | Keep the connection open and record new messages for `tg_wait_for_events` |
+| `TG_EVENT_LOG_SIZE` | `--event-log-size` | `2000` | How many recent events are kept in memory |
 | `TG_PHONE_LOOKUPS_PER_DAY` | `--phone-lookups-per-day` | `10` | `tg_resolve_phone` lookups per rolling 24 hours, kept across restarts (`0` disables them) |
 | `TG_EXPOSED_TOOLS` | `--exposed-tools` | `default` | Which tools are offered, see [Tool tiers](#tool-tiers) |
 | `TG_ALLOWED_CHATS` | `--allowed-chats` | empty | Write and destructive tools only work in these chats |
