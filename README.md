@@ -58,6 +58,10 @@ This is a fork of [chaindead/telegram-mcp](https://github.com/chaindead/telegram
 | `tg_get_common_chats` | Groups and channels you share with a user |
 | `tg_get_message_read_by` | Who read your message and when (small groups, recent messages) |
 | `tg_get_message_link` | `t.me` link of a channel or supergroup message |
+| `tg_mute_chat`, `tg_unmute_chat` | Mute notifications for a while (`for`: `8h`, `2d`) or until unmuted, or turn them back on |
+| `tg_archive_chat`, `tg_unarchive_chat` | Move a chat into or out of the Archive |
+| `tg_mark_topic_as_read` | Mark a forum topic as read |
+| `tg_subscribe_public_channel` | Join a public channel or supergroup by `@username`; invite links are refused, at most 5 joins per hour |
 
 `chat_id` values are marked ids (Bot API style): `-100…` for channels and supergroups, `-…` for basic groups, the plain id for users. Every tool accepts them back.
 
@@ -174,6 +178,9 @@ Telegram's search matches words, not exact phrases. Searching all chats does not
 | `tg_vote_poll` | Vote by option index; an empty list takes the vote back |
 | `tg_send_contact` | Send a contact card with a phone number |
 | `tg_send_typing` | Show "typing…" or another activity for about 5 seconds |
+| `tg_create_forum_topic` | Create a topic in a forum supergroup |
+| `tg_edit_forum_topic` | Rename a topic, change its icon, or close and reopen it |
+| `tg_enable_forum_topics` | Turn topics on or off in a supergroup you administer |
 | `tg_send_file` | Send a file from the upload folder: jpg and png as photos, video and audio playable, the rest as files; `as_document` keeps photos uncompressed |
 | `tg_send_album` | Send 2 to 10 files as one album |
 | `tg_send_voice` | Send an `.ogg` (Opus) file as a voice message |
@@ -395,7 +402,7 @@ claude mcp add telegram \
 Limits, kept in the SQLite send log:
 
 - at least 3 seconds between actions,
-- at most `TG_SEND_MAX_PER_HOUR` actions per hour (default 20); messages, files, forwards, edits, pins, reactions, polls, votes and contact cards all count,
+- at most `TG_SEND_MAX_PER_HOUR` actions per hour (default 20); messages, files, forwards, edits, topic changes, pins, reactions, polls, votes and contact cards all count,
 - the same text to at most 2 different chats per hour.
 
 The server never pays for messages, so it cannot reach users who charge Stars for incoming messages.
