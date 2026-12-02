@@ -34,6 +34,8 @@ var toolAliases = map[string]string{
 	"search_messages":     "search",
 	"search_global":       "search",
 	"export_chat_history": "export",
+	"list_folders":        "folders",
+	"get_folder":          "folders",
 }
 
 func toolKey(name string) string {

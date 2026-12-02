@@ -61,10 +61,28 @@ func (c *Client) Tools() []Tool {
 		NewTool(c, "tg_get_banned_users", "Banned (or, with restricted=true, restricted) members of a supergroup or channel. Needs admin rights."+untrustedNote, TierRead, c.GetBannedUsers),
 		NewTool(c, "tg_get_recent_actions", "Admin log of a supergroup or channel: who changed, pinned, deleted, banned or promoted what, and when. Needs admin rights."+untrustedNote, TierRead, c.GetRecentActions),
 
+		// Profiles.
+		NewTool(c, "tg_get_full_user", "A user's profile: bio, birthday, last seen, personal channel, common chats count, extra usernames and flags (contact, premium, verified, scam...)."+untrustedNote, TierRead, c.GetFullUser),
+		NewTool(c, "tg_get_user_status", "When a user was last online, as far as their privacy settings show.", TierRead, c.GetUserStatus),
+		NewTool(c, "tg_get_user_photos", "A user's profile photos: ids and dates.", TierRead, c.GetUserPhotos),
+		NewTool(c, "tg_get_bot_info", "A bot's description, about text and commands."+untrustedNote, TierRead, c.GetBotInfo),
+		NewTool(c, "tg_get_privacy_settings", "Your privacy settings (last seen, phone, photo, bio, birthday, forwards, calls, voice messages, group invites): who may see what, with exceptions. Changes nothing.", TierRead, c.GetPrivacySettings),
+
+		// Statistics.
+		NewTool(c, "tg_get_channel_stats", "Statistics of a channel or supergroup you administer: followers or members, views, shares, reactions, top posters, and graphs. Telegram offers them only for large enough chats.", TierRead, c.GetChannelStats),
+		NewTool(c, "tg_get_message_stats", "View and reaction graphs of one post in a channel you administer.", TierRead, c.GetMessageStats),
+
+		// Custom emoji.
+		NewTool(c, "tg_get_custom_emoji_packs", "Your installed custom emoji packs, featured packs, or packs matching a keyword."+untrustedNote, TierRead, c.GetCustomEmojiPacks),
+		NewTool(c, "tg_get_custom_emoji_pack", "The emojis of one custom emoji (or sticker) pack, with document ids for use in messages."+untrustedNote, TierRead, c.GetCustomEmojiPack),
+
 		// Folders and channels.
 		NewTool(c, "tg_folders", "List chat folders. With folder set, list the chats explicitly added to that folder", TierRead, c.GetFolders),
 		NewTool(c, "tg_folder_add", "Add dialogs (chats, channels, groups) to a chat folder. Changes the user's folder settings. With create=true, creates the folder if it does not exist", TierWrite, c.AddToFolder),
 		NewTool(c, "tg_folder_remove", "Remove dialogs from a chat folder. Changes the user's folder settings. Never deletes the folder itself", TierWrite, c.RemoveFromFolder),
+		NewTool(c, "tg_get_folder_limits", "How many folders, chats per folder and pinned chats per folder this account may have.", TierRead, c.GetFolderLimits),
+		NewTool(c, "tg_get_folder_snapshot", "Every folder definition (title, rules, included, pinned and excluded chat ids) for backup. Refused when chat allow/block lists are set.", TierRead, c.GetFolderSnapshot),
+		NewTool(c, "tg_get_chatlist_invite", "Preview a shared folder link (t.me/addlist/...): its title and chats, and which you already joined. Does not join."+untrustedNote, TierRead, c.GetChatlistInvite),
 		NewTool(c, "tg_recommended_channels", "Channels similar to a given channel, or channels Telegram recommends for this account when channel is empty. Read-only", TierRead, c.GetRecommendedChannels),
 
 		// Search and export.
