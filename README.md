@@ -96,6 +96,12 @@ Message ids of private chats and basic groups are shared by the whole account, s
 | `tg_resolve_phone` | The Telegram user behind a phone number. Numbers in your contacts are answered locally; other lookups are capped at 10 per day |
 | `tg_get_blocked_users` | Users and chats you blocked, with when |
 | `tg_export_contacts` | Write your contacts with phone numbers to a `json` or `csv` file in the export folder |
+| `tg_add_contact` | Add a user to your contacts by name, or by phone number (counts toward the daily phone lookup cap) |
+| `tg_set_contact_alias` | Give a user a local nickname, such as `mom` or `boss` |
+| `tg_list_contact_aliases` | Your nicknames and who they stand for |
+| `tg_delete_contact_alias` | Delete a nickname |
+
+Nicknames are stored only in the session database on your machine. Every tool accepts one wherever it takes a chat name; a nickname wins over a username written without `@`, and `@name` always means the username.
 
 The address book is fetched at most once every 2 minutes: Telegram answers repeated downloads with FLOOD_WAIT.
 
@@ -147,6 +153,9 @@ Files come straight from Telegram's own servers. MTProto encrypts and authentica
 | `tg_folders` | List chat folders with chat counts, or the chats added to one folder |
 | `tg_folder_add` | Add dialogs to a folder; `create: true` creates the folder if it does not exist |
 | `tg_folder_remove` | Remove dialogs from a folder. Folders are never deleted |
+| `tg_create_folder` | Create a folder from chats and chat-type rules (`contacts`, `non_contacts`, `groups`, `channels`, `bots`, plus `exclude_muted`, `exclude_read`, `exclude_archived`) |
+| `tg_update_folder` | Rename a folder, change its emoji, or replace its rules |
+| `tg_reorder_folders` | Put folders in a new order; folders you leave out keep their order after the ones you list |
 | `tg_get_folder_limits` | How many folders, chats per folder and pinned chats this account may have |
 | `tg_get_folder_snapshot` | Every folder definition with marked chat ids, for backup (refused when chat lists are set) |
 | `tg_get_chatlist_invite` | Preview a shared folder link (`t.me/addlist/…`) without joining |
