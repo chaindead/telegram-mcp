@@ -130,6 +130,7 @@ The address book is fetched at most once every 2 minutes: Telegram answers repea
 | `tg_download_media` | Save a photo or file into the download folder, in two steps (below) |
 | `tg_download_status` | Progress of downloads: bytes, percent, speed, time left; path and SHA-256 when done |
 | `tg_cancel_download` | Stop a download; the partial file is deleted |
+| `tg_list_upload_files` | Files in the upload folder, the only place the send tools take files from |
 
 Downloads ask first. The first `tg_download_media` call only returns the file size and an estimated download time (from the speed of your last download, or 1 MB/s before the first one). The assistant shows that to you, and starts the download with `confirm: true` once you agree. The download runs in the background: files that finish within 3 seconds are returned directly, otherwise you get a `job_id` to follow with `tg_download_status`.
 
@@ -173,6 +174,14 @@ Telegram's search matches words, not exact phrases. Searching all chats does not
 | `tg_vote_poll` | Vote by option index; an empty list takes the vote back |
 | `tg_send_contact` | Send a contact card with a phone number |
 | `tg_send_typing` | Show "typing…" or another activity for about 5 seconds |
+| `tg_send_file` | Send a file from the upload folder: jpg and png as photos, video and audio playable, the rest as files; `as_document` keeps photos uncompressed |
+| `tg_send_album` | Send 2 to 10 files as one album |
+| `tg_send_voice` | Send an `.ogg` (Opus) file as a voice message |
+| `tg_send_gif` | Send a `.gif` or silent `.mp4` as an animation |
+| `tg_send_sticker` | Send a sticker from an installed set (by emoji or position) or a `.webp` file |
+| `tg_edit_message_media` | Replace the photo or file of your own message |
+
+Files are taken only from the upload folder (`TG_UPLOAD_DIR`, default `uploads/` next to the session file). Paths that leave it, also through symlinks, are refused, and files or albums over `TG_UPLOAD_MAX_MB` (default 50) are refused before anything is uploaded. Put a file there yourself before asking the assistant to send it.
 
 These tools exist only when sending is enabled. Everything in this table except `tg_send_typing` counts toward the same hourly limit and recipient rules as `tg_send_message`.
 
@@ -226,10 +235,11 @@ Every `write` and `destructive` call, including refused ones, is recorded in the
 ### Other protections
 
 - **One connection.** The server keeps one MTProto connection open instead of reconnecting on every call, and reconnects if it drops.
-- **Rate limits.** Requests are limited to 2 per second; file download parts have their own limit of 5 per second, so a download does not slow other tools. A FLOOD_WAIT of up to 5 seconds is waited out once; longer ones are returned as an error instead of retried.
+- **Rate limits.** Requests are limited to 2 per second; file parts (downloads and uploads) have their own limit of 5 per second, so a transfer does not slow other tools. A FLOOD_WAIT of up to 5 seconds is waited out once; longer ones are returned as an error instead of retried.
 - **Fewer lookups.** Access hashes, usernames and titles are cached in the session database, so known usernames are not resolved again. Lookups that do reach Telegram are capped at 30 per hour (Telegram strictly limits username resolution).
 - **Drafts by default.** `tg_send` only saves drafts. Real sending needs `TG_ALLOW_SEND=1` and has its own limits.
 - **Phone lookups are capped.** Telegram watches phone lookups closely. `tg_resolve_phone` answers numbers in your contacts locally; other lookups are spaced 30 seconds apart and capped at `TG_PHONE_LOOKUPS_PER_DAY` (default 10) per 24 hours. The count is kept in the session database, so restarts do not reset it.
+- **Uploads come from one folder.** The send tools only read files inside the upload folder, never the rest of the disk.
 - **Exports stay in one folder.** `tg_export`, `tg_export_unread_messages` and `tg_export_contacts` only write plain file names inside the export folder.
 - **Read-only self-test.** `telegram-mcp --dry` only reads: it never saves drafts or marks chats as read.
 - **Recognizable session.** The login shows as "telegram-mcp" on your OS in Telegram's Settings → Devices.
@@ -319,6 +329,8 @@ Every variable has a matching command-line flag.
 | `TG_SEND_MAX_PER_HOUR` | `--send-max-per-hour` | `20` | Messages sent per rolling hour |
 | `TG_DOWNLOAD_DIR` | `--download-dir` | `downloads/` next to the session | Folder for `tg_download_media` files |
 | `TG_DOWNLOAD_MAX_MB` | `--download-max-mb` | `200` | Largest file `tg_download_media` saves |
+| `TG_UPLOAD_DIR` | `--upload-dir` | `uploads/` next to the session file | The only folder the send tools take files from |
+| `TG_UPLOAD_MAX_MB` | `--upload-max-mb` | `50` | Largest file or album the send tools upload |
 | `TG_PHONE_LOOKUPS_PER_DAY` | `--phone-lookups-per-day` | `10` | `tg_resolve_phone` lookups per rolling 24 hours, kept across restarts (`0` disables them) |
 | `TG_EXPOSED_TOOLS` | `--exposed-tools` | `default` | Which tools are offered, see [Tool tiers](#tool-tiers) |
 | `TG_ALLOWED_CHATS` | `--allowed-chats` | empty | Write and destructive tools only work in these chats |
@@ -383,7 +395,7 @@ claude mcp add telegram \
 Limits, kept in the SQLite send log:
 
 - at least 3 seconds between actions,
-- at most `TG_SEND_MAX_PER_HOUR` actions per hour (default 20); messages, forwards, edits, pins, reactions, polls, votes and contact cards all count,
+- at most `TG_SEND_MAX_PER_HOUR` actions per hour (default 20); messages, files, forwards, edits, pins, reactions, polls, votes and contact cards all count,
 - the same text to at most 2 different chats per hour.
 
 The server never pays for messages, so it cannot reach users who charge Stars for incoming messages.
