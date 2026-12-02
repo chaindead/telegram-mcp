@@ -47,12 +47,12 @@ func TestUploadPathStaysInFolder(t *testing.T) {
 	}
 	bad := map[string]string{
 		"../" + filepath.Base(outside) + "/secret.txt": "outside",
-		filepath.Join(outside, "secret.txt"):          "outside",
-		"link.txt":                                    "outside",
-		"big.zip":                                     "limit",
-		"empty.txt":                                   "empty",
-		"sub":                                         "regular",
-		"missing.png":                                 "not found",
+		filepath.Join(outside, "secret.txt"):           "outside",
+		"link.txt":                                     "outside",
+		"big.zip":                                      "limit",
+		"empty.txt":                                    "empty",
+		"sub":                                          "regular",
+		"missing.png":                                  "not found",
 	}
 	for name, want := range bad {
 		if _, err := c.uploadPath(name); err == nil || !strings.Contains(err.Error(), want) {
