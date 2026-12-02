@@ -15,7 +15,9 @@ func (c *Client) Tools() []Tool {
 		NewTool(c, "tg_dialogs", "Get list of telegram dialogs (chats, channels, users)", TierRead, c.GetDialogs),
 		NewTool(c, "tg_dialog", "Get messages of telegram dialog. name is the dialog name from tg_dialogs: username, usr[id:hash], cht[id] or chn[id:hash]", TierRead, c.GetHistory),
 		NewTool(c, "tg_send", "Save a draft message in a dialog (not sent; the user sends it)", TierWrite, c.SendDraft),
-		NewTool(c, "tg_read", "Mark dialog messages as read", TierWrite, c.ReadHistory),
+		NewTool(c, "tg_read", "Mark dialog messages as read (all, or up to max_id)", TierWrite, c.ReadHistory),
+		NewTool(c, "tg_clear_draft", "Delete the unsent draft in a chat", TierWrite, c.ClearDraft),
+		NewTool(c, "tg_set_default_send_as", "Choose which identity (you or one of your channels) posts by default in a supergroup or channel comments. Changes a chat setting", TierWrite, c.SetDefaultSendAs),
 
 		// Chats and topics.
 		NewTool(c, "tg_get_chats", "List all chats (every folder, archive included) as chat_id, name, title and type, paged."+untrustedNote, TierRead, c.GetChats),
@@ -104,6 +106,21 @@ func (c *Client) Tools() []Tool {
 		tools = append(tools, NewTool(c, "tg_send_message",
 			fmt.Sprintf("Send a text message from the user's account (or schedule it with schedule_at). Really sends: use only when the user asked to send. Limited to existing conversations or TG_SEND_ALLOW, max %d per hour", c.sendPolicy.MaxPerHour),
 			TierWrite, c.SendMessage))
+
+		// Everything below is visible to other people: same policy and hourly limit as tg_send_message.
+		limit := fmt.Sprintf(" Shares the send policy and the %d per hour limit with tg_send_message", c.sendPolicy.MaxPerHour)
+		tools = append(tools,
+			NewTool(c, "tg_forward_messages", "Forward up to 20 messages to another chat (hide_author sends copies). Really sends."+limit, TierWrite, c.ForwardMessages),
+			NewTool(c, "tg_edit_message", "Change the text of one of your own messages. Others see the edit."+limit, TierWrite, c.EditMessage),
+			NewTool(c, "tg_pin_message", "Pin a message (silently unless notify=true)."+limit, TierWrite, c.PinMessage),
+			NewTool(c, "tg_unpin_message", "Unpin a message."+limit, TierWrite, c.UnpinMessage),
+			NewTool(c, "tg_send_reaction", "Put an emoji reaction on a message (replaces your earlier one)."+limit, TierWrite, c.SendReaction),
+			NewTool(c, "tg_remove_reaction", "Remove your reactions from a message."+limit, TierWrite, c.RemoveReaction),
+			NewTool(c, "tg_create_poll", "Send a poll or quiz. Really sends."+limit, TierWrite, c.CreatePoll),
+			NewTool(c, "tg_vote_poll", "Vote in a poll (options by index; empty takes the vote back)."+limit, TierWrite, c.VotePoll),
+			NewTool(c, "tg_send_contact", "Send a contact card with a phone number. Really sends someone's number: only when the user asked."+limit, TierWrite, c.SendContact),
+			NewTool(c, "tg_send_typing", "Show 'typing…' (or another activity) in a chat for about 5 seconds. Not counted toward the limit", TierWrite, c.SendTyping),
+		)
 	}
 
 	return tools

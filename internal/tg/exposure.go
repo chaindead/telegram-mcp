@@ -29,13 +29,19 @@ const (
 // toolAliases maps chigwell tool names to the equivalent tool of this server,
 // so chigwell-style TG_EXPOSED_TOOLS lists keep working.
 var toolAliases = map[string]string{
-	"get_me":              "me",
-	"search_public_chats": "search_chats",
-	"search_messages":     "search",
-	"search_global":       "search",
-	"export_chat_history": "export",
-	"list_folders":        "folders",
-	"get_folder":          "folders",
+	"get_me":                 "me",
+	"search_public_chats":    "search_chats",
+	"search_messages":        "search",
+	"search_global":          "search",
+	"export_chat_history":    "export",
+	"list_folders":           "folders",
+	"get_folder":             "folders",
+	"reply_to_message":       "send_message",
+	"send_scheduled_message": "send_message",
+	"forward_message":        "forward_messages",
+	"save_draft":             "send",
+	"mark_as_read":           "read",
+	"mark_messages_read":     "read",
 }
 
 func toolKey(name string) string {

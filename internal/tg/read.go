@@ -12,7 +12,8 @@ import (
 )
 
 type ReadArguments struct {
-	Name string `json:"name" jsonschema:"description=Name of the dialog"`
+	Name  string `json:"name" jsonschema:"description=Name of the dialog"`
+	MaxID int    `json:"max_id,omitempty" jsonschema:"description=Mark read only up to this message id (default: everything)"`
 }
 
 type ReadResponse struct {
@@ -30,7 +31,8 @@ func (c *Client) ReadHistory(args ReadArguments) (*mcp.ToolResponse, error) {
 		switch p := inputPeer.(type) {
 		case *tg.InputPeerUser, *tg.InputPeerChat:
 			affectedMsgs, err = api.MessagesReadHistory(ctx, &tg.MessagesReadHistoryRequest{
-				Peer: inputPeer,
+				Peer:  inputPeer,
+				MaxID: args.MaxID,
 			})
 
 		case *tg.InputPeerChannel:
@@ -40,6 +42,7 @@ func (c *Client) ReadHistory(args ReadArguments) (*mcp.ToolResponse, error) {
 					ChannelID:  p.ChannelID,
 					AccessHash: p.AccessHash,
 				},
+				MaxID: args.MaxID,
 			})
 			if err != nil {
 				return fmt.Errorf("failed to read channels: %w", err)
