@@ -146,6 +146,10 @@ func (c *Client) Tools() []Tool {
 		NewTool(c, "tg_block_user", "Block a user or bot: they can no longer message or call you", TierDestructive, c.BlockUser),
 		NewTool(c, "tg_unblock_user", "Unblock a user or bot", TierDestructive, c.UnblockUser),
 		NewTool(c, "tg_import_contacts", "Add up to 10 people to your contacts by phone number; every number counts toward the daily phone lookup cap", TierDestructive, c.ImportContacts),
+		NewTool(c, "tg_update_profile", "Change your first name, last name or bio. Everyone sees it", TierDestructive, c.UpdateProfile),
+		NewTool(c, "tg_set_profile_photo", "Set your profile photo from a jpg/png in the upload folder. Everyone sees it", TierDestructive, c.SetProfilePhoto),
+		NewTool(c, "tg_delete_profile_photo", "Delete your current profile photo, or the given photo ids from tg_get_user_photos", TierDestructive, c.DeleteProfilePhoto),
+		NewTool(c, "tg_set_privacy_settings", "Change one privacy setting (who sees last seen, phone, photo...). Keeps existing exceptions unless replace_exceptions", TierDestructive, c.SetPrivacySettings),
 		NewTool(c, "tg_unpin_all_messages", "Unpin every pinned message in a chat or forum topic", TierDestructive, c.UnpinAllMessages),
 	)
 
