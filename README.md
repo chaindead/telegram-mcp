@@ -31,6 +31,7 @@ The server is a bridge between the Telegram API and the AI assistants and is bas
   - [Authorization](#authorization)
   - [Client Configuration](#client-configuration)
   - [JSON Schema Version](#json-schema-version)
+  - [Media Download](#media-download)
 - [Star History](#star-history)
 
 ## What is MCP?
@@ -44,7 +45,8 @@ The Model Context Protocol (MCP) is a system that lets AI apps, like Claude Desk
 - [x] Get current account information (`tool: tg_me`)
 - [x] List dialogs with optional unread filter (`tool: tg_dialogs`)
 - [x] Mark dialog as read (`tool: tg_read`)
-- [x] Retrieve messages from specific dialog (`tool: tg_dialog`)
+- [x] Retrieve messages from specific dialog, with message `id` and a short `media` label (`tool: tg_dialog`)
+- [x] Download photos and documents of messages by ID (`tool: tg_download`, see [Media Download](#media-download))
 - [x] Send draft messages to any dialog (`tool: tg_send`)
 
 ### Prompt examples
@@ -273,6 +275,12 @@ Common values:
 |---------|-----|
 | Draft-07 (recommended for VS Code) | `https://json-schema.org/draft-07/schema#` |
 | Draft 2020-12 (default) | `https://json-schema.org/draft/2020-12/schema` |
+
+### Media Download
+
+`tg_download` takes a dialog `name` (same format as `tg_dialog`) and a list of message `ids`. Photos are saved as `<id>.jpg` (largest size), documents as `<id>_<original file name>`, or `<id>.<ext>` when the name is missing. Other media types are skipped with a reason. It does not mark messages as read.
+
+Files go to `<download dir>/<sanitized dialog name>/`. The download dir defaults to `~/.telegram-mcp/downloads` and can be changed with the `--download-dir` flag or the `TG_DOWNLOAD_DIR` environment variable. Directories are created with mode 700 and files with mode 600.
 
 ## Star History
 
