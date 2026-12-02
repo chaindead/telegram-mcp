@@ -16,6 +16,12 @@ func (c *Client) Tools() []Tool {
 		NewTool(c, "tg_dialog", "Get messages of telegram dialog. name is the dialog name from tg_dialogs: username, usr[id:hash], cht[id] or chn[id:hash]", TierRead, c.GetHistory),
 		NewTool(c, "tg_send", "Save a draft message in a dialog (not sent; the user sends it)", TierWrite, c.SendDraft),
 		NewTool(c, "tg_read", "Mark dialog messages as read (all, or up to max_id)", TierWrite, c.ReadHistory),
+		NewTool(c, "tg_mute_chat", "Mute a chat's notifications for a while (for: 8h, 2d) or until unmuted. Only changes your own settings", TierWrite, c.MuteChat),
+		NewTool(c, "tg_unmute_chat", "Turn a chat's notifications back on", TierWrite, c.UnmuteChat),
+		NewTool(c, "tg_archive_chat", "Move a chat to the Archive", TierWrite, c.ArchiveChat),
+		NewTool(c, "tg_unarchive_chat", "Move a chat out of the Archive", TierWrite, c.UnarchiveChat),
+		NewTool(c, "tg_mark_topic_as_read", "Mark all messages of a forum topic as read", TierWrite, c.MarkTopicAsRead),
+		NewTool(c, "tg_subscribe_public_channel", fmt.Sprintf("Join a public channel or supergroup by @username (no invite links). Members and admins can see you joined. At most %d joins per hour", joinsPerHour), TierWrite, c.SubscribePublicChannel),
 		NewTool(c, "tg_clear_draft", "Delete the unsent draft in a chat", TierWrite, c.ClearDraft),
 		NewTool(c, "tg_set_default_send_as", "Choose which identity (you or one of your channels) posts by default in a supergroup or channel comments. Changes a chat setting", TierWrite, c.SetDefaultSendAs),
 
@@ -126,6 +132,9 @@ func (c *Client) Tools() []Tool {
 			NewTool(c, "tg_send_gif", "Send a .gif or silent .mp4 from the upload folder as an animation. Really sends."+limit, TierWrite, c.SendGIF),
 			NewTool(c, "tg_send_sticker", "Send a sticker from an installed set (by emoji or index) or a .webp file from the upload folder. Really sends."+limit, TierWrite, c.SendSticker),
 			NewTool(c, "tg_edit_message_media", "Replace the photo or file of your own message with a file from the upload folder. Others see the edit."+limit, TierWrite, c.EditMessageMedia),
+			NewTool(c, "tg_create_forum_topic", "Create a topic in a forum supergroup; returns topic_id. Members see it."+limit, TierWrite, c.CreateForumTopic),
+			NewTool(c, "tg_edit_forum_topic", "Rename a forum topic, change its icon, or close/reopen it. Members see it."+limit, TierWrite, c.EditForumTopic),
+			NewTool(c, "tg_enable_forum_topics", "Turn forum topics on (or off with disable=true) in a supergroup you administer. Changes the group for everyone."+limit, TierWrite, c.EnableForumTopics),
 			NewTool(c, "tg_send_typing", "Show 'typing…' (or another activity) in a chat for about 5 seconds. Not counted toward the limit", TierWrite, c.SendTyping),
 		)
 	}

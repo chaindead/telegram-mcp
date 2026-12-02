@@ -32,6 +32,7 @@ type Client struct {
 	audit      *auditLog
 	access     *chatAccess
 	lookups    *lookupCap
+	joins      *lookupCap
 	phones     *phoneCap
 	contacts   contactsCache
 
@@ -90,6 +91,7 @@ func New(appID int, appHash, sessionPath string) *Client {
 		sends:   sends,
 		audit:   audit,
 		lookups: newLookupCap("username lookup", 30, 10),
+		joins:   newLookupCap("channel join", joinsPerHour, 2),
 	}
 }
 
