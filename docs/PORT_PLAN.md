@@ -1,6 +1,6 @@
 # Plan: port chigwell/telegram-mcp to Go
 
-Status: in progress. Done: phase 0 (safety layer), phase 1.1 (chats & topics read tools), phase 1.2 (message read tools), phase 1.3 (contacts read tools), phase 1.4 (group read tools), phase 1.5 (profile, stats, emoji and folder read tools). Tool tiers marked *draft* are confirmed against the per-tool spec before each phase starts.
+Status: in progress. Done: phase 0 (safety layer), phase 1.1 (chats & topics read tools), phase 1.2 (message read tools), phase 1.3 (contacts read tools), phase 1.4 (group read tools), phase 1.5 (profile, stats, emoji and folder read tools), phase 1.6 (media read tools and downloads). Phase 1 is complete. Tool tiers marked *draft* are confirmed against the per-tool spec before each phase starts.
 
 Mapped to existing tools instead of duplicated: `search_public_chats` → `tg_search_chats`, `get_me` → `tg_me`, `search_messages` and `search_global` → `tg_search` (now with `topic_id`), `export_chat_history` → `tg_export`, `list_folders` and `get_folder` → `tg_folders` (all these names work in `TG_EXPOSED_TOOLS`).
 
@@ -54,7 +54,7 @@ Each phase is one or more PRs (conventional commits, one topic per PR, rebase me
 4. Groups: `get_participants`, `get_admins`, `get_member_admin_status`, `get_banned_users`, `get_recent_actions`.
 5. Profile, stats, emoji, folders: `get_me`, `get_full_user`, `get_user_photos`, `get_user_status`, `get_bot_info`, `get_privacy_settings`, `get_channel_stats`, `get_message_stats`, `get_custom_emoji_packs`, `get_custom_emoji_pack`, `get_folder_limits`, `get_folder_snapshot`, `list_folders`, `get_folder`, `get_chatlist_invite`.
 6. Media (read): `get_media_info`, `inspect_document`, `get_sticker_sets`, `get_gif_search`.
-7. Local files (tier `write`: nothing changes on Telegram, but files are written to disk, only inside the export/download folder): `download_media`, `export_chat_history`, `export_unread_messages`.
+7. Local files (tier `write`: nothing changes on Telegram, but files are written to disk, only inside the export/download folder): `download_media`, `export_chat_history`, `export_unread_messages`. `download_media` works in two steps (size and estimated time first, then `confirm: true`), runs in the background with `tg_download_status` and `tg_cancel_download`, and refuses protected chats and files over `TG_DOWNLOAD_MAX_MB`. PDF text uses the pure-Go `ledongthuc/pdf` reader (pinned to a 2024 version, Go 1.24.0 kept).
 
 ### Phase 2: write tools (*draft*)
 1. Messaging: `send_message`, `reply_to_message`, `send_scheduled_message`, `forward_message(s)`, `edit_message` (own), `pin_message`, `unpin_message`, `send_reaction`, `remove_reaction`, `create_poll`, `vote_poll`, `save_draft`, `clear_draft`, `send_typing`, `mark_as_read`, `mark_messages_read`, `set_default_send_as`, `send_contact`.

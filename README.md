@@ -117,6 +117,22 @@ The address book is fetched at most once every 2 minutes: Telegram answers repea
 | `tg_get_custom_emoji_packs` | Installed, featured or matching custom emoji packs |
 | `tg_get_custom_emoji_pack` | The emojis of one pack, with document ids |
 
+### Media
+
+| Tool | What it does |
+|---|---|
+| `tg_get_media_info` | What a message's media is: type, file name, size, dimensions, duration, link preview, poll, location or contact |
+| `tg_inspect_document` | Read a message's image (returned as an image), PDF text or text file, up to 20 MB, without saving it |
+| `tg_get_sticker_sets` | Your installed sticker packs |
+| `tg_get_gif_search` | GIFs in your own chats, found by the text sent with them |
+| `tg_download_media` | Save a photo or file into the download folder, in two steps (below) |
+| `tg_download_status` | Progress of downloads: bytes, percent, speed, time left; path and SHA-256 when done |
+| `tg_cancel_download` | Stop a download; the partial file is deleted |
+
+Downloads ask first. The first `tg_download_media` call only returns the file size and an estimated download time (from the speed of your last download, or 1 MB/s before the first one). The assistant shows that to you, and starts the download with `confirm: true` once you agree. The download runs in the background: files that finish within 3 seconds are returned directly, otherwise you get a `job_id` to follow with `tg_download_status`.
+
+Files come straight from Telegram's own servers. MTProto encrypts and authenticates every part, so no extra decryption or per-part hash check is needed (those are only for Telegram's CDN servers, which are not used). The saved file's SHA-256 is returned. Chats and messages that forbid saving content are refused, and files above `TG_DOWNLOAD_MAX_MB` (default 200) are refused before anything is downloaded.
+
 ### Folders and channels
 
 | Tool | What it does |
@@ -198,7 +214,7 @@ Every `write` and `destructive` call, including refused ones, is recorded in the
 ### Other protections
 
 - **One connection.** The server keeps one MTProto connection open instead of reconnecting on every call, and reconnects if it drops.
-- **Rate limits.** Requests are limited to 2 per second. A FLOOD_WAIT of up to 5 seconds is waited out once; longer ones are returned as an error instead of retried.
+- **Rate limits.** Requests are limited to 2 per second; file download parts have their own limit of 5 per second, so a download does not slow other tools. A FLOOD_WAIT of up to 5 seconds is waited out once; longer ones are returned as an error instead of retried.
 - **Fewer lookups.** Access hashes, usernames and titles are cached in the session database, so known usernames are not resolved again. Lookups that do reach Telegram are capped at 30 per hour (Telegram strictly limits username resolution).
 - **Drafts by default.** `tg_send` only saves drafts. Real sending needs `TG_ALLOW_SEND=1` and has its own limits.
 - **Phone lookups are capped.** Telegram watches phone lookups closely. `tg_resolve_phone` answers numbers in your contacts locally; other lookups are spaced 30 seconds apart and capped at `TG_PHONE_LOOKUPS_PER_DAY` (default 10) per 24 hours. The count is kept in the session database, so restarts do not reset it.
@@ -289,6 +305,8 @@ Every variable has a matching command-line flag.
 | `TG_ALLOW_SEND` | `--allow-send` | off | Enable `tg_send_message` |
 | `TG_SEND_ALLOW` | `--send-allow` | empty | Comma-separated dialog names sending is limited to |
 | `TG_SEND_MAX_PER_HOUR` | `--send-max-per-hour` | `20` | Messages sent per rolling hour |
+| `TG_DOWNLOAD_DIR` | `--download-dir` | `downloads/` next to the session | Folder for `tg_download_media` files |
+| `TG_DOWNLOAD_MAX_MB` | `--download-max-mb` | `200` | Largest file `tg_download_media` saves |
 | `TG_PHONE_LOOKUPS_PER_DAY` | `--phone-lookups-per-day` | `10` | `tg_resolve_phone` lookups per rolling 24 hours, kept across restarts (`0` disables them) |
 | `TG_EXPOSED_TOOLS` | `--exposed-tools` | `default` | Which tools are offered, see [Tool tiers](#tool-tiers) |
 | `TG_ALLOWED_CHATS` | `--allowed-chats` | empty | Write and destructive tools only work in these chats |
