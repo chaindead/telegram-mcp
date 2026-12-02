@@ -30,9 +30,15 @@ func TestWriteToolsNeedSending(t *testing.T) {
 			_, err := c.ForwardMessages(ForwardArguments{FromChat: "me", To: "me", MessageIDs: []int{1}})
 			return err
 		},
-		"edit":   func() error { _, err := c.EditMessage(EditMessageArguments{Chat: "me", MessageID: 1, Text: "x"}); return err },
-		"pin":    func() error { _, err := c.PinMessage(PinArguments{Chat: "me", MessageID: 1}); return err },
-		"react":  func() error { _, err := c.SendReaction(ReactionArguments{Chat: "me", MessageID: 1, Emoji: "👍"}); return err },
+		"edit": func() error {
+			_, err := c.EditMessage(EditMessageArguments{Chat: "me", MessageID: 1, Text: "x"})
+			return err
+		},
+		"pin": func() error { _, err := c.PinMessage(PinArguments{Chat: "me", MessageID: 1}); return err },
+		"react": func() error {
+			_, err := c.SendReaction(ReactionArguments{Chat: "me", MessageID: 1, Emoji: "👍"})
+			return err
+		},
 		"typing": func() error { _, err := c.SendTyping(TypingArguments{Chat: "me"}); return err },
 		"poll": func() error {
 			_, err := c.CreatePoll(CreatePollArguments{Chat: "me", Question: "Q", Options: []string{"a", "b"}})

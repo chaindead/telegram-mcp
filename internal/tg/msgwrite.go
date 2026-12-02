@@ -132,16 +132,8 @@ func (c *Client) EditMessage(args EditMessageArguments) (*mcp.ToolResponse, erro
 	rsp := ActionResponse{Chat: args.Chat, MessageID: args.MessageID}
 	err := c.do(func(ctx context.Context, _ *telegram.Client, api *tg.Client) error {
 		return c.guardedAction(ctx, api, args.Chat, textHash(args.Text), false, func(peer tg.InputPeerClass) (int, error) {
-			msgs, _, err := getMessagesByID(ctx, api, peer, []int{args.MessageID})
-			if err != nil {
+			if _, err := ownMessage(ctx, api, peer, args.MessageID); err != nil {
 				return 0, err
-			}
-			if len(msgs) == 0 {
-				return 0, fmt.Errorf("message %d not found in this chat", args.MessageID)
-			}
-			// Saved Messages are not marked outgoing, but they are all yours.
-			if _, self := peer.(*tg.InputPeerSelf); !self && !msgs[0].Out {
-				return 0, errors.New("refused: only your own messages can be edited")
 			}
 			req := &tg.MessagesEditMessageRequest{Peer: peer, ID: args.MessageID}
 			req.SetMessage(args.Text)
@@ -156,6 +148,22 @@ func (c *Client) EditMessage(args EditMessageArguments) (*mcp.ToolResponse, erro
 		return nil, fmt.Errorf("failed to edit message: %w", err)
 	}
 	return jsonResponse(rsp)
+}
+
+// ownMessage fetches a message and refuses it unless this account wrote it.
+func ownMessage(ctx context.Context, api *tg.Client, peer tg.InputPeerClass, id int) (*tg.Message, error) {
+	msgs, _, err := getMessagesByID(ctx, api, peer, []int{id})
+	if err != nil {
+		return nil, err
+	}
+	if len(msgs) == 0 {
+		return nil, fmt.Errorf("message %d not found in this chat", id)
+	}
+	// Saved Messages are not marked outgoing, but they are all yours.
+	if _, self := peer.(*tg.InputPeerSelf); !self && !msgs[0].Out {
+		return nil, errors.New("refused: only your own messages can be edited")
+	}
+	return msgs[0], nil
 }
 
 // ---- tg_pin_message / tg_unpin_message ----
