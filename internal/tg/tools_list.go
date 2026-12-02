@@ -130,6 +130,15 @@ func (c *Client) Tools() []Tool {
 		NewTool(c, "tg_edit_chat_photo", "Set the photo of a group or channel you administer from a jpg/png in the upload folder", TierDestructive, c.EditChatPhoto),
 		NewTool(c, "tg_delete_chat_photo", "Remove the photo of a group or channel you administer", TierDestructive, c.DeleteChatPhoto),
 		NewTool(c, "tg_delete_forum_topic", "Delete a forum topic with all its messages. Cannot be undone", TierDestructive, c.DeleteForumTopic),
+		NewTool(c, "tg_invite_to_group", "Add up to 20 users to a group or channel. They are not asked first", TierDestructive, c.InviteToGroup),
+		NewTool(c, "tg_promote_admin", "Make a member an admin (default rights do not include adding admins)", TierDestructive, c.PromoteAdmin),
+		NewTool(c, "tg_edit_admin_rights", "Replace an admin's rights with the given list", TierDestructive, c.EditAdminRights),
+		NewTool(c, "tg_demote_admin", "Take all admin rights from a member", TierDestructive, c.DemoteAdmin),
+		NewTool(c, "tg_ban_user", "Ban a member from a supergroup or channel (forever, or for a while); they are removed and cannot rejoin", TierDestructive, c.BanUser),
+		NewTool(c, "tg_unban_user", "Lift a ban so the user can join again (they are not added back)", TierDestructive, c.UnbanUser),
+		NewTool(c, "tg_remove_user", "Remove a member from a group without a lasting ban", TierDestructive, c.RemoveUser),
+		NewTool(c, "tg_set_default_chat_permissions", "Set what all members of a group may not do (replaces the current list)", TierDestructive, c.SetDefaultChatPermissions),
+		NewTool(c, "tg_toggle_slow_mode", "Set slow mode in a supergroup (0 turns it off)", TierDestructive, c.ToggleSlowMode),
 		NewTool(c, "tg_unpin_all_messages", "Unpin every pinned message in a chat or forum topic", TierDestructive, c.UnpinAllMessages),
 	)
 
