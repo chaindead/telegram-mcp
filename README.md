@@ -93,6 +93,16 @@ Message ids of private chats and basic groups are shared by the whole account, s
 
 The address book is fetched at most once every 2 minutes: Telegram answers repeated downloads with FLOOD_WAIT.
 
+### Groups
+
+| Tool | What it does |
+|---|---|
+| `tg_get_participants` | Members with role, rank and join date; filter `admins`, `bots`, `contacts`, `banned`, `restricted` or by name; paged. Channel subscribers are visible to admins only |
+| `tg_get_admins` | Creator and admins with rank and rights |
+| `tg_get_member_admin_status` | One member's role (`creator`, `admin`, `member`, `restricted`, `banned`, `left`, `not-participant`), rank and rights |
+| `tg_get_banned_users` | Banned or restricted members of a supergroup or channel (admin rights needed) |
+| `tg_get_recent_actions` | Admin log: who changed, pinned, deleted, banned or promoted what. Telegram keeps the last 48 hours (admin rights needed) |
+
 ### Folders and channels
 
 | Tool | What it does |
