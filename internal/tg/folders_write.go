@@ -269,3 +269,37 @@ func (c *Client) ReorderFolders(args ReorderFoldersArguments) (*mcp.ToolResponse
 	}
 	return jsonResponse(rsp)
 }
+
+// ---- tg_delete_folder ----
+
+type DeleteFolderArguments struct {
+	Folder string `json:"folder" jsonschema:"required,description=Folder title or id from tg_folders. The chats in it stay"`
+	Confirm
+}
+
+func (c *Client) DeleteFolder(args DeleteFolderArguments) (*mcp.ToolResponse, error) {
+	var rsp FolderInfo
+	err := c.do(func(ctx context.Context, _ *telegram.Client, api *tg.Client) error {
+		folders, err := loadFolders(ctx, api)
+		if err != nil {
+			return err
+		}
+		f, ok := findFolder(folders, args.Folder)
+		if !ok {
+			return fmt.Errorf("folder %q not found", args.Folder)
+		}
+		if _, shared := f.raw.(*tg.DialogFilterChatlist); shared {
+			return errors.New("this is a shared folder (chat list): leave it in the Telegram app, which also asks whether to leave its chats")
+		}
+		// An update without a filter deletes the folder.
+		if _, err := api.MessagesUpdateDialogFilter(ctx, &tg.MessagesUpdateDialogFilterRequest{ID: f.id()}); err != nil {
+			return fmt.Errorf("delete folder: %w", err)
+		}
+		rsp = f.info()
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to delete folder: %w", err)
+	}
+	return jsonResponse(rsp)
+}
