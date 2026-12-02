@@ -80,6 +80,12 @@ func main() {
 				Value:   20,
 				Sources: cli.EnvVars("TG_SEND_MAX_PER_HOUR"),
 			},
+			&cli.IntFlag{
+				Name:    "phone-lookups-per-day",
+				Usage:   "Maximum tg_resolve_phone lookups per rolling 24 hours (0 disables them)",
+				Value:   10,
+				Sources: cli.EnvVars("TG_PHONE_LOOKUPS_PER_DAY"),
+			},
 			&cli.StringFlag{
 				Name:    "export-dir",
 				Usage:   "Folder tg_export writes to (default: exports/ next to the session file)",

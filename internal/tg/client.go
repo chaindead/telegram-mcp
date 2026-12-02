@@ -32,6 +32,8 @@ type Client struct {
 	audit      *auditLog
 	access     *chatAccess
 	lookups    *lookupCap
+	phones     *phoneCap
+	contacts   contactsCache
 
 	// testAPI replaces the Telegram connection in unit tests (tgmock).
 	testAPI *tg.Client
@@ -68,7 +70,13 @@ func New(appID int, appHash, sessionPath string) *Client {
 		log.Fatal().Err(err).Msg("Failed to open audit log")
 	}
 
+	phones, err := newPhoneCap(db, DefaultPhoneLookupsPerDay)
+	if err != nil {
+		log.Fatal().Err(err).Msg("Failed to open phone lookup log")
+	}
+
 	return &Client{
+		phones:  phones,
 		appID:   appID,
 		appHash: appHash,
 		storage: storage,

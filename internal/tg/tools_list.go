@@ -43,6 +43,17 @@ func (c *Client) Tools() []Tool {
 		NewTool(c, "tg_get_send_as", "Identities you can post as in a supergroup or channel (yourself or channels you own). Changes nothing."+untrustedNote, TierRead, c.GetSendAs),
 		NewTool(c, "tg_export_unread_messages", "Write the unread incoming messages of some chats to a JSON file in the export folder; returns the file path. Never marks them read", TierWrite, c.ExportUnreadMessages),
 
+		// Contacts.
+		NewTool(c, "tg_list_contacts", "Your contacts (address book) with phone and mutual flag, optionally filtered by name, username or phone, paged."+untrustedNote, TierRead, c.ListContacts),
+		NewTool(c, "tg_search_contacts", "Find contacts in your address book by part of a name, username or phone. Does not search Telegram globally (use tg_search_chats)."+untrustedNote, TierRead, c.SearchContacts),
+		NewTool(c, "tg_get_contact_ids", "User ids of all your contacts.", TierRead, c.GetContactIDs),
+		NewTool(c, "tg_get_direct_chat_by_contact", "Find contacts by name and their private chats: whether one exists, unread count, last message date."+untrustedNote, TierRead, c.GetDirectChatByContact),
+		NewTool(c, "tg_get_contact_chats", "The private chat with a user and the groups and channels you share with them."+untrustedNote, TierRead, c.GetContactChats),
+		NewTool(c, "tg_get_last_interaction", "Latest messages of the private chat with a user and when you last talked."+untrustedNote, TierRead, c.GetLastInteraction),
+		NewTool(c, "tg_resolve_phone", "Find the Telegram user behind a phone number. Numbers in your contacts are answered locally; other lookups are capped per day (TG_PHONE_LOOKUPS_PER_DAY, default 10)."+untrustedNote, TierRead, c.ResolvePhone),
+		NewTool(c, "tg_get_blocked_users", "Users and chats you blocked, with when."+untrustedNote, TierRead, c.GetBlockedUsers),
+		NewTool(c, "tg_export_contacts", "Write your contacts (with phone numbers) to a json or csv file in the export folder; returns the file path", TierWrite, c.ExportContacts),
+
 		// Folders and channels.
 		NewTool(c, "tg_folders", "List chat folders. With folder set, list the chats explicitly added to that folder", TierRead, c.GetFolders),
 		NewTool(c, "tg_folder_add", "Add dialogs (chats, channels, groups) to a chat folder. Changes the user's folder settings. With create=true, creates the folder if it does not exist", TierWrite, c.AddToFolder),
