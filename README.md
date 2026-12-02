@@ -201,7 +201,7 @@ Files are taken only from the upload folder (`TG_UPLOAD_DIR`, default `uploads/`
 
 These tools exist only when sending is enabled. Everything in this table except `tg_send_typing` counts toward the same hourly limit and recipient rules as `tg_send_message`.
 
-### Deleting (destructive, off by default)
+### Deleting and managing chats (destructive, off by default)
 
 | Tool | What it does |
 |---|---|
@@ -209,6 +209,13 @@ These tools exist only when sending is enabled. Everything in this table except 
 | `tg_delete_chat_history` | Delete a whole private chat, basic group or supergroup history |
 | `tg_delete_scheduled_messages` | Cancel scheduled messages |
 | `tg_unpin_all_messages` | Unpin everything in a chat or forum topic |
+| `tg_create_group` | Create a supergroup (optionally with topics) or a basic group, optionally adding users; added users are not asked |
+| `tg_create_channel` | Create a broadcast channel |
+| `tg_leave_chat` | Leave a group or channel |
+| `tg_upgrade_group_to_supergroup` | Turn a basic group into a supergroup (it gets a new `chat_id`) |
+| `tg_edit_chat_title`, `tg_edit_chat_about` | Rename a group or channel, or change its description |
+| `tg_edit_chat_photo`, `tg_delete_chat_photo` | Set a group or channel photo from the upload folder, or remove it |
+| `tg_delete_forum_topic` | Delete a forum topic with its messages |
 
 These tools exist only when named in `TG_EXPOSED_TOOLS` (for example `default+delete_messages`), and every call needs `confirm: true`. `tg_delete_messages` first checks that each id really is a message of that chat: in private chats and basic groups Telegram numbers messages per account, so an id from another chat is never deleted. The result lists ids that were not found and ids skipped because someone else wrote them.
 
