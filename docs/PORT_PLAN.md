@@ -1,6 +1,6 @@
 # Plan: port chigwell/telegram-mcp to Go
 
-Status: in progress. Done: phase 0 (safety layer), phase 1.1 (chats & topics read tools), phase 1.2 (message read tools). Tool tiers marked *draft* are confirmed against the per-tool spec before each phase starts.
+Status: in progress. Done: phase 0 (safety layer), phase 1.1 (chats & topics read tools), phase 1.2 (message read tools), phase 1.3 (contacts read tools). Tool tiers marked *draft* are confirmed against the per-tool spec before each phase starts.
 
 Mapped to existing tools instead of duplicated: `search_public_chats` → `tg_search_chats`, `get_me` → `tg_me`, `search_messages` and `search_global` → `tg_search` (now with `topic_id`), `export_chat_history` → `tg_export` (all these names work in `TG_EXPOSED_TOOLS`).
 
@@ -50,7 +50,7 @@ Each phase is one or more PRs (conventional commits, one topic per PR, rebase me
 ### Phase 1: read tools (about 70, *draft*)
 1. Chats & topics: `get_chats`, `list_chats`, `get_chat`, `get_full_chat`, `list_topics`, `list_forum_topic_icons`, `resolve_username`, `search_public_chats`, `get_common_chats`, `get_message_read_by`, `get_message_link`.
 2. Messages: `get_messages`, `list_messages`, `get_history`, `get_message_context`, `get_pinned_messages`, `search_messages`, `search_global`, `get_message_reactions`, `get_scheduled_messages`, `get_drafts`, `list_inline_buttons`, `list_calls`, `get_send_as`, `export_unread_messages`, `export_chat_history`.
-3. Contacts: `list_contacts`, `search_contacts`, `get_contact_ids`, `get_direct_chat_by_contact`, `get_contact_chats`, `get_last_interaction`, `resolve_phone`, `export_contacts`, `get_blocked_users`, `list_contact_aliases`.
+3. Contacts: `list_contacts`, `search_contacts`, `get_contact_ids`, `get_direct_chat_by_contact`, `get_contact_chats`, `get_last_interaction`, `resolve_phone`, `export_contacts`, `get_blocked_users`. `list_contact_aliases` moves to 2.4 with the alias store it reads. `search_contacts` searches only the address book (global search is `tg_search_chats`); `export_contacts` writes a file (tier `write`); `resolve_phone` answers contacts locally and is capped per day (`TG_PHONE_LOOKUPS_PER_DAY`, default 10, kept across restarts).
 4. Groups: `get_participants`, `get_admins`, `get_member_admin_status`, `get_banned_users`, `get_recent_actions`.
 5. Profile, stats, emoji, folders: `get_me`, `get_full_user`, `get_user_photos`, `get_user_status`, `get_bot_info`, `get_privacy_settings`, `get_channel_stats`, `get_message_stats`, `get_custom_emoji_packs`, `get_custom_emoji_pack`, `get_folder_limits`, `get_folder_snapshot`, `list_folders`, `get_folder`, `get_chatlist_invite`.
 6. Media (read): `get_media_info`, `inspect_document`, `get_sticker_sets`, `get_gif_search`.
@@ -60,7 +60,7 @@ Each phase is one or more PRs (conventional commits, one topic per PR, rebase me
 1. Messaging: `send_message`, `reply_to_message`, `send_scheduled_message`, `forward_message(s)`, `edit_message` (own), `pin_message`, `unpin_message`, `send_reaction`, `remove_reaction`, `create_poll`, `vote_poll`, `save_draft`, `clear_draft`, `send_typing`, `mark_as_read`, `mark_messages_read`, `set_default_send_as`, `send_contact`.
 2. Media: `send_file`, `send_album`, `send_voice`, `send_sticker`, `send_gif`, `upload_file`, `edit_message_media`. Files only from an allowed local folder.
 3. Chats & topics: `mute_chat`, `unmute_chat`, `archive_chat`, `unarchive_chat`, `subscribe_public_channel`, `mark_topic_as_read`, `create_forum_topic`, `edit_forum_topic`, `enable_forum_topics`.
-4. Folders & contacts: `create_folder`, `update_folder`, `add_chat_to_folder`, `remove_chat_from_folder`, `reorder_folders`, `add_contact`, `set_contact_alias`, `delete_contact_alias`.
+4. Folders & contacts: `create_folder`, `update_folder`, `add_chat_to_folder`, `remove_chat_from_folder`, `reorder_folders`, `add_contact`, `set_contact_alias`, `delete_contact_alias`, `list_contact_aliases`.
 
 ### Phase 3: destructive tools (*draft*, hidden by default, `confirm: true`)
 1. Messages: `delete_message`, `delete_messages_bulk`, `delete_chat_history`, `delete_scheduled_message`, `unpin_all_messages`.

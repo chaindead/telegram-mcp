@@ -77,6 +77,22 @@ This is a fork of [chaindead/telegram-mcp](https://github.com/chaindead/telegram
 
 Message ids of private chats and basic groups are shared by the whole account, so a message id is only returned when it belongs to the chat that was asked for.
 
+### Contacts
+
+| Tool | What it does |
+|---|---|
+| `tg_list_contacts` | Your address book with phone and mutual flag, filtered by name, username or phone, paged |
+| `tg_search_contacts` | Find contacts by part of a name, username or phone. Searches only your address book |
+| `tg_get_contact_ids` | User ids of all contacts |
+| `tg_get_direct_chat_by_contact` | Find contacts by name and their private chats: whether one exists, unread count, last message date |
+| `tg_get_contact_chats` | The private chat with a user and the groups and channels you share |
+| `tg_get_last_interaction` | Latest messages with a user and when you last talked |
+| `tg_resolve_phone` | The Telegram user behind a phone number. Numbers in your contacts are answered locally; other lookups are capped at 10 per day |
+| `tg_get_blocked_users` | Users and chats you blocked, with when |
+| `tg_export_contacts` | Write your contacts with phone numbers to a `json` or `csv` file in the export folder |
+
+The address book is fetched at most once every 2 minutes: Telegram answers repeated downloads with FLOOD_WAIT.
+
 ### Folders and channels
 
 | Tool | What it does |
@@ -158,7 +174,8 @@ Every `write` and `destructive` call, including refused ones, is recorded in the
 - **Rate limits.** Requests are limited to 2 per second. A FLOOD_WAIT of up to 5 seconds is waited out once; longer ones are returned as an error instead of retried.
 - **Fewer lookups.** Access hashes, usernames and titles are cached in the session database, so known usernames are not resolved again. Lookups that do reach Telegram are capped at 30 per hour (Telegram strictly limits username resolution).
 - **Drafts by default.** `tg_send` only saves drafts. Real sending needs `TG_ALLOW_SEND=1` and has its own limits.
-- **Exports stay in one folder.** `tg_export` and `tg_export_unread_messages` only write plain file names inside the export folder.
+- **Phone lookups are capped.** Telegram watches phone lookups closely. `tg_resolve_phone` answers numbers in your contacts locally; other lookups are spaced 30 seconds apart and capped at `TG_PHONE_LOOKUPS_PER_DAY` (default 10) per 24 hours. The count is kept in the session database, so restarts do not reset it.
+- **Exports stay in one folder.** `tg_export`, `tg_export_unread_messages` and `tg_export_contacts` only write plain file names inside the export folder.
 - **Read-only self-test.** `telegram-mcp --dry` only reads: it never saves drafts or marks chats as read.
 - **Recognizable session.** The login shows as "telegram-mcp" on your OS in Telegram's Settings → Devices.
 
@@ -241,10 +258,11 @@ Every variable has a matching command-line flag.
 | `TG_APP_ID` | `--app-id` | required | Telegram API ID |
 | `TG_API_HASH` | `--api-hash` | required | Telegram API hash |
 | `TG_SESSION_PATH` | `--session` | `~/.telegram-mcp/session.json` | Session file; `.db`/`.sqlite` uses SQLite |
-| `TG_EXPORT_DIR` | `--export-dir` | `exports/` next to the session | Folder for `tg_export` and `tg_export_unread_messages` files |
+| `TG_EXPORT_DIR` | `--export-dir` | `exports/` next to the session | Folder for `tg_export`, `tg_export_unread_messages` and `tg_export_contacts` files |
 | `TG_ALLOW_SEND` | `--allow-send` | off | Enable `tg_send_message` |
 | `TG_SEND_ALLOW` | `--send-allow` | empty | Comma-separated dialog names sending is limited to |
 | `TG_SEND_MAX_PER_HOUR` | `--send-max-per-hour` | `20` | Messages sent per rolling hour |
+| `TG_PHONE_LOOKUPS_PER_DAY` | `--phone-lookups-per-day` | `10` | `tg_resolve_phone` lookups per rolling 24 hours, kept across restarts (`0` disables them) |
 | `TG_EXPOSED_TOOLS` | `--exposed-tools` | `default` | Which tools are offered, see [Tool tiers](#tool-tiers) |
 | `TG_ALLOWED_CHATS` | `--allowed-chats` | empty | Write and destructive tools only work in these chats |
 | `TG_BLOCKED_CHATS` | `--blocked-chats` | empty | Chats every tool refuses and listings hide |
