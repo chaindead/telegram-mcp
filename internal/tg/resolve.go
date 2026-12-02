@@ -94,6 +94,11 @@ func (c *Client) resolvePeerRaw(ctx context.Context, api *tg.Client, name string
 		name = ref.username
 	}
 
+	// Local contact aliases; "@name" always means a username.
+	if a, ok := c.aliases.lookup(name); ok && !strings.HasPrefix(name, "@") {
+		return c.resolvePeerRaw(ctx, api, a.Chat)
+	}
+
 	if kind, id, ok := parseNumericID(name); ok {
 		if kind == PeerKindChat {
 			return &tg.InputPeerChat{ChatID: id}, nil

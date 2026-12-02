@@ -33,6 +33,7 @@ type Client struct {
 	access     *chatAccess
 	lookups    *lookupCap
 	joins      *lookupCap
+	aliases    *aliasStore
 	phones     *phoneCap
 	contacts   contactsCache
 
@@ -82,7 +83,13 @@ func New(appID int, appHash, sessionPath string) *Client {
 		log.Fatal().Err(err).Msg("Failed to open phone lookup log")
 	}
 
+	aliases, err := newAliasStore(db)
+	if err != nil {
+		log.Fatal().Err(err).Msg("Failed to open contact aliases")
+	}
+
 	return &Client{
+		aliases: aliases,
 		phones:  phones,
 		appID:   appID,
 		appHash: appHash,

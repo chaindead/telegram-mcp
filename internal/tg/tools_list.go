@@ -60,6 +60,10 @@ func (c *Client) Tools() []Tool {
 		NewTool(c, "tg_get_last_interaction", "Latest messages of the private chat with a user and when you last talked."+untrustedNote, TierRead, c.GetLastInteraction),
 		NewTool(c, "tg_resolve_phone", "Find the Telegram user behind a phone number. Numbers in your contacts are answered locally; other lookups are capped per day (TG_PHONE_LOOKUPS_PER_DAY, default 10)."+untrustedNote, TierRead, c.ResolvePhone),
 		NewTool(c, "tg_get_blocked_users", "Users and chats you blocked, with when."+untrustedNote, TierRead, c.GetBlockedUsers),
+		NewTool(c, "tg_add_contact", "Add a user to your contacts by name or by phone number (phone counts toward the daily phone lookup cap). share_phone lets them see your number", TierWrite, c.AddContact),
+		NewTool(c, "tg_list_contact_aliases", "Your local nicknames for users (set with tg_set_contact_alias). Every tool accepts an alias where it takes a chat name. Read-only", TierRead, c.ListContactAliases),
+		NewTool(c, "tg_set_contact_alias", "Give a user a local nickname (e.g. mom, boss) usable instead of their name in every tool. Stored only on this machine; @name always means a username", TierWrite, c.SetContactAlias),
+		NewTool(c, "tg_delete_contact_alias", "Delete a local contact nickname. Nothing changes on Telegram", TierWrite, c.DeleteContactAlias),
 		NewTool(c, "tg_export_contacts", "Write your contacts (with phone numbers) to a json or csv file in the export folder; returns the file path", TierWrite, c.ExportContacts),
 
 		// Groups.
@@ -97,6 +101,9 @@ func (c *Client) Tools() []Tool {
 		// Folders and channels.
 		NewTool(c, "tg_folders", "List chat folders. With folder set, list the chats explicitly added to that folder", TierRead, c.GetFolders),
 		NewTool(c, "tg_folder_add", "Add dialogs (chats, channels, groups) to a chat folder. Changes the user's folder settings. With create=true, creates the folder if it does not exist", TierWrite, c.AddToFolder),
+		NewTool(c, "tg_create_folder", "Create a chat folder from chats and/or chat-type rules (contacts, groups, channels, bots...). Changes the user's folder settings", TierWrite, c.CreateFolder),
+		NewTool(c, "tg_update_folder", "Rename a chat folder, change its emoji, or replace its rules. Changes the user's folder settings", TierWrite, c.UpdateFolder),
+		NewTool(c, "tg_reorder_folders", "Change the order of chat folders. Changes the user's folder settings", TierWrite, c.ReorderFolders),
 		NewTool(c, "tg_folder_remove", "Remove dialogs from a chat folder. Changes the user's folder settings. Never deletes the folder itself", TierWrite, c.RemoveFromFolder),
 		NewTool(c, "tg_get_folder_limits", "How many folders, chats per folder and pinned chats per folder this account may have.", TierRead, c.GetFolderLimits),
 		NewTool(c, "tg_get_folder_snapshot", "Every folder definition (title, rules, included, pinned and excluded chat ids) for backup. Refused when chat allow/block lists are set.", TierRead, c.GetFolderSnapshot),
