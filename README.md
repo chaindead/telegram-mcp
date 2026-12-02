@@ -488,4 +488,4 @@ Unit tests do not contact Telegram. To check a session against the live API read
 
 ## License
 
-MIT. Based on [chaindead/telegram-mcp](https://github.com/chaindead/telegram-mcp).
+MIT. Based on [chaindead/telegram-mcp](https://github.com/chaindead/telegram-mcp) (MIT). The tool set is a Go port of [chigwell/telegram-mcp](https://github.com/chigwell/telegram-mcp) (Apache-2.0). See [NOTICE](NOTICE).

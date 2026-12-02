@@ -1,0 +1,23 @@
+telegram-mcp-extended
+=====================
+
+This project is distributed under the MIT License (see LICENSE).
+
+It builds on and credits the following work:
+
+chaindead/telegram-mcp
+  https://github.com/chaindead/telegram-mcp
+  License: MIT
+  This repository is a fork of it; the original code and its license
+  notice are kept in LICENSE.
+
+chigwell/telegram-mcp
+  https://github.com/chigwell/telegram-mcp
+  License: Apache License 2.0
+  The tool set of this server is a Go port of chigwell/telegram-mcp
+  (Python, Telethon): tool names, parameters and behaviour follow it, and
+  docs/chigwell-tools-spec.md describes its tools. No Python source was
+  copied; the Go code here was written for this project. chigwell's
+  tool names are accepted in TG_EXPOSED_TOOLS for compatibility.
+  A copy of the Apache License 2.0 is available at
+  https://www.apache.org/licenses/LICENSE-2.0
