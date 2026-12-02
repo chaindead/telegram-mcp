@@ -20,7 +20,7 @@ func TestFindFolder(t *testing.T) {
 	if _, ok := findFolder(folders, "nope"); ok {
 		t.Fatal("unexpected match")
 	}
-	if id := nextFolderID(folders); id != 6 {
+	if id := nextFolderID(folders); id != 3 {
 		t.Fatalf("next id = %d", id)
 	}
 	if id := nextFolderID(nil); id != 2 {

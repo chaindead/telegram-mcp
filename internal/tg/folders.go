@@ -194,12 +194,16 @@ func findFolder(folders []folder, ref string) (folder, bool) {
 	return folder{}, false
 }
 
+// nextFolderID returns the lowest free folder id. Telegram accepts 2 to 255;
+// 0 and 1 are reserved ("All chats" and the archive).
 func nextFolderID(folders []folder) int {
-	id := 2 // 0 and 1 are reserved ("All chats" and archive)
+	used := map[int]bool{}
 	for _, f := range folders {
-		if f.id() >= id {
-			id = f.id() + 1
-		}
+		used[f.id()] = true
+	}
+	id := 2
+	for used[id] {
+		id++
 	}
 	return id
 }
