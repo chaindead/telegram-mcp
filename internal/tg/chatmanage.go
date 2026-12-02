@@ -125,7 +125,7 @@ func (c *Client) CreateGroup(args CreateGroupArguments) (*mcp.ToolResponse, erro
 		if args.BasicGroup {
 			res, err := api.MessagesCreateChat(ctx, &tg.MessagesCreateChatRequest{Users: users, Title: title})
 			if err != nil {
-				return fmt.Errorf("create group: %w", err)
+				return createErr("group", err)
 			}
 			rsp.Chat, _ = chatFromUpdates(res.Updates)
 			rsp.Missing = missingNames(c, res.MissingInvitees)
@@ -137,7 +137,7 @@ func (c *Client) CreateGroup(args CreateGroupArguments) (*mcp.ToolResponse, erro
 			Megagroup: true, Forum: args.Forum, Title: title, About: strings.TrimSpace(args.About),
 		})
 		if err != nil {
-			return fmt.Errorf("create group: %w", err)
+			return createErr("group", err)
 		}
 		c.addUpdatesPeers(updates)
 		ref, ok := chatFromUpdates(updates)
@@ -197,7 +197,7 @@ func (c *Client) CreateChannel(args CreateChannelArguments) (*mcp.ToolResponse, 
 			Broadcast: true, Title: strings.TrimSpace(args.Title), About: strings.TrimSpace(args.About),
 		})
 		if err != nil {
-			return fmt.Errorf("create channel: %w", err)
+			return createErr("channel", err)
 		}
 		c.addUpdatesPeers(updates)
 		rsp.Chat, rsp.Done = chatFromUpdates(updates)
@@ -441,4 +441,13 @@ type DeleteTopicArguments struct {
 
 func isNotModified(err error) bool {
 	return tgerr.Is(err, "CHAT_NOT_MODIFIED", "CHAT_ABOUT_NOT_MODIFIED", "CHAT_TITLE_NOT_MODIFIED", "PHOTO_NOT_MODIFIED")
+}
+
+// createErr explains Telegram's internal errors on create: the chat is often
+// created anyway, and retrying blindly makes a duplicate.
+func createErr(what string, err error) error {
+	if tgerr.Is(err, "RPC_CALL_FAIL") || tgerr.IsCode(err, 500) {
+		return fmt.Errorf("Telegram had an internal error, but the %s may have been created anyway: check tg_list_chats before trying again (%w)", what, err)
+	}
+	return fmt.Errorf("create %s: %w", what, err)
 }

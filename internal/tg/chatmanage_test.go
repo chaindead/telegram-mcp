@@ -101,3 +101,12 @@ func TestChatPhotoAndTopicChecks(t *testing.T) {
 		t.Fatal("General topic must not be deleted")
 	}
 }
+
+func TestCreateInternalErrorWarnsAboutDuplicates(t *testing.T) {
+	c, mock := newMockClient(t)
+	mock.ExpectCall(&tg.ChannelsCreateChannelRequest{Broadcast: true, Title: "News"}).
+		ThenRPCErr(&tgerr.Error{Code: 500, Message: "RPC_CALL_FAIL", Type: "RPC_CALL_FAIL"})
+	if _, err := c.CreateChannel(CreateChannelArguments{Title: "News"}); err == nil || !strings.Contains(err.Error(), "check tg_list_chats") {
+		t.Fatalf("got %v", err)
+	}
+}
