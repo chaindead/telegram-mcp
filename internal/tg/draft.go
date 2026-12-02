@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/gotd/td/tg"
+	"github.com/gotd/td/telegram/message"
 	mcp "github.com/metoro-io/mcp-golang"
 	"github.com/pkg/errors"
 )
@@ -20,9 +20,8 @@ type DraftResponse struct {
 }
 
 func (c *Client) SendDraft(args DraftArguments) (*mcp.ToolResponse, error) {
-	var ok bool
 	client := c.T()
-	if err := client.Run(context.Background(), func(ctx context.Context) (err error) {
+	if err := client.Run(context.Background(), func(ctx context.Context) error {
 		api := client.API()
 
 		inputPeer, err := getInputPeerFromName(ctx, api, args.Name)
@@ -30,20 +29,16 @@ func (c *Client) SendDraft(args DraftArguments) (*mcp.ToolResponse, error) {
 			return fmt.Errorf("get inputPeer from name: %w", err)
 		}
 
-		ok, err = api.MessagesSaveDraft(ctx, &tg.MessagesSaveDraftRequest{
-			Peer:    inputPeer,
-			Message: args.Text,
-		})
-		if err != nil {
-			return fmt.Errorf("failed to get history: %w", err)
+		if _, err := message.NewSender(api).To(inputPeer).Text(ctx, args.Text); err != nil {
+			return fmt.Errorf("failed to send message: %w", err)
 		}
 
 		return nil
 	}); err != nil {
-		return nil, errors.Wrap(err, "failed to get history")
+		return nil, errors.Wrap(err, "failed to send message")
 	}
 
-	jsonData, err := json.Marshal(DraftResponse{Success: ok})
+	jsonData, err := json.Marshal(DraftResponse{Success: true})
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to marshal response")
 	}
