@@ -65,6 +65,11 @@ func main() {
 				Value:   "default",
 				Sources: cli.EnvVars("TG_ACCOUNT_LABEL"),
 			},
+			&cli.StringSliceFlag{
+				Name:    "bot-tokens",
+				Usage:   "Bot API tokens of bots you own, for tg_set_bot_commands (comma separated)",
+				Sources: cli.EnvVars("TG_BOT_TOKENS"),
+			},
 			&cli.StringFlag{
 				Name:    "schema-version",
 				Usage:   "JSON Schema version URL (e.g. https://json-schema.org/draft-07/schema#)",

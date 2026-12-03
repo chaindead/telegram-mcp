@@ -46,6 +46,7 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	client.SetAccountLabel(cmd.String("account-label"))
+	client.SetBotTokens(cmd.StringSlice("bot-tokens"))
 	client.SetPhoneLookupsPerDay(int(cmd.Int("phone-lookups-per-day")))
 
 	exportDir := cmd.String("export-dir")

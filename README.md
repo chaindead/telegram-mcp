@@ -126,6 +126,7 @@ The address book is fetched at most once every 2 minutes: Telegram answers repea
 | `tg_get_user_status` | When a user was last online, as far as their privacy settings show |
 | `tg_get_user_photos` | A user's profile photos: ids and dates |
 | `tg_get_bot_info` | A bot's description and commands |
+| `tg_set_bot_commands` | Replace the command list of a bot you own (destructive). Goes through the Bot API with the bot's token from `TG_BOT_TOKENS`, because Telegram lets only the bot itself set its commands |
 | `tg_get_privacy_settings` | Your privacy settings (last seen, phone, photo, bio, birthday, forwards, calls, voice messages, group invites) with exceptions |
 | `tg_get_channel_stats` | Statistics of a channel or supergroup you administer: followers or members, views, shares, reactions, top posters, graphs. Telegram offers them only for large enough chats |
 | `tg_get_message_stats` | View and reaction graphs of one channel post |
@@ -564,6 +565,7 @@ Every variable has a matching command-line flag.
 | `TG_API_HASH` | `--api-hash` | required | Telegram API hash |
 | `TG_SESSION_PATH` | `--session` | `~/.telegram-mcp/session.json` | Session file; `.db`/`.sqlite` uses SQLite |
 | `TG_ACCOUNT_LABEL` | `--account-label` | `default` | Name of this account in `tg_list_accounts` |
+| `TG_BOT_TOKENS` | `--bot-tokens` | empty | Bot API tokens of bots you own (from @BotFather), for `tg_set_bot_commands`. The server finds each bot by its username; tokens are never shown or logged |
 | `TG_EXPORT_DIR` | `--export-dir` | `exports/` next to the session | Folder for `tg_export`, `tg_export_unread_messages` and `tg_export_contacts` files |
 | `TG_ALLOW_SEND` | `--allow-send` | off | Enable `tg_send_message` |
 | `TG_SEND_ALLOW` | `--send-allow` | empty | Comma-separated dialog names sending is limited to |

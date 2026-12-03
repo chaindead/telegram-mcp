@@ -81,6 +81,7 @@ func (c *Client) Tools() []Tool {
 		NewTool(c, "tg_get_user_status", "When a user was last online, as far as their privacy settings show.", TierRead, c.GetUserStatus),
 		NewTool(c, "tg_get_user_photos", "A user's profile photos: ids and dates.", TierRead, c.GetUserPhotos),
 		NewTool(c, "tg_get_bot_info", "A bot's description, about text and commands."+untrustedNote, TierRead, c.GetBotInfo),
+		NewTool(c, "tg_set_bot_commands", "Replace the command list of a bot you own, through the Bot API. Needs the bot's token in TG_BOT_TOKENS. Users of the bot see the new list", TierDestructive, c.SetBotCommands),
 		NewTool(c, "tg_get_privacy_settings", "Your privacy settings (last seen, phone, photo, bio, birthday, forwards, calls, voice messages, group invites): who may see what, with exceptions. Changes nothing.", TierRead, c.GetPrivacySettings),
 
 		// Statistics.

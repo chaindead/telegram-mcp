@@ -33,6 +33,7 @@ type Client struct {
 	audit        *auditLog
 	access       *chatAccess
 	accountLabel string
+	bots         *botAPI
 	lookups      *lookupCap
 	joins        *lookupCap
 	aliases      *aliasStore
