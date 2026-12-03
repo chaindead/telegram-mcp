@@ -38,6 +38,7 @@ This is a fork of [chaindead/telegram-mcp](https://github.com/chaindead/telegram
 | Tool | What it does |
 |---|---|
 | `tg_me` | Current account info |
+| `tg_list_accounts` | The account this server runs as, with its label (`TG_ACCOUNT_LABEL`) |
 | `tg_dialogs` | List dialogs (users, bots, groups, channels), about 100 per page, optional unread-only filter |
 | `tg_dialog` | Messages of one dialog, 50 per page, with message ids, senders and replies |
 | `tg_read` | Mark a dialog as read, all of it or up to `max_id` |
@@ -463,6 +464,30 @@ The default setup reads, saves drafts, marks chats as read, manages folders and 
 
 Files you want Claude to send go in `uploads` next to the session (`~/.telegram-mcp/uploads`); downloads and exports land in `downloads` and `exports` there. `tg_view_video` needs [ffmpeg](https://ffmpeg.org/download.html) on the `PATH` Claude Desktop sees.
 
+### 7. Optional: a second account
+
+One server runs one account. For a second account (for example a business number), log it in with its own session file and add a second entry with its own name:
+
+```json
+{
+  "mcpServers": {
+    "telegram": { "...": "as above" },
+    "telegram-business": {
+      "command": "/Users/<you>/.telegram-mcp/telegram-mcp",
+      "env": {
+        "TG_APP_ID": "<your-api-id>",
+        "TG_API_HASH": "<your-api-hash>",
+        "TG_SESSION_PATH": "/Users/<you>/.telegram-mcp/business/session.db",
+        "TG_ACCOUNT_LABEL": "business",
+        "HOME": "/Users/<you>"
+      }
+    }
+  }
+}
+```
+
+Each account keeps its own peer cache, send limits, audit log, uploads and exports next to its session, and each entry has its own settings, so sending can be on for one account and off for the other. Claude sees both sets of tools under the two server names; `tg_list_accounts` says which account a server is.
+
 ### Troubleshooting
 
 - **telegram does not appear:** the JSON is invalid (a missing comma or a single backslash on Windows) or Claude Desktop was not fully restarted.
@@ -538,6 +563,7 @@ Every variable has a matching command-line flag.
 | `TG_APP_ID` | `--app-id` | required | Telegram API ID |
 | `TG_API_HASH` | `--api-hash` | required | Telegram API hash |
 | `TG_SESSION_PATH` | `--session` | `~/.telegram-mcp/session.json` | Session file; `.db`/`.sqlite` uses SQLite |
+| `TG_ACCOUNT_LABEL` | `--account-label` | `default` | Name of this account in `tg_list_accounts` |
 | `TG_EXPORT_DIR` | `--export-dir` | `exports/` next to the session | Folder for `tg_export`, `tg_export_unread_messages` and `tg_export_contacts` files |
 | `TG_ALLOW_SEND` | `--allow-send` | off | Enable `tg_send_message` |
 | `TG_SEND_ALLOW` | `--send-allow` | empty | Comma-separated dialog names sending is limited to |

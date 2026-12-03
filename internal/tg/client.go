@@ -27,20 +27,21 @@ type Client struct {
 	storage telegram.SessionStorage
 	peers   *PeerCache
 
-	sendPolicy SendPolicy
-	exportDir  string
-	sends      *sendLog
-	audit      *auditLog
-	access     *chatAccess
-	lookups    *lookupCap
-	joins      *lookupCap
-	aliases    *aliasStore
-	events     *eventLog
-	updates    *updates.Manager
-	bursts     *burstTracker
-	feed       *incomingFeed
-	phones     *phoneCap
-	contacts   contactsCache
+	sendPolicy   SendPolicy
+	exportDir    string
+	sends        *sendLog
+	audit        *auditLog
+	access       *chatAccess
+	accountLabel string
+	lookups      *lookupCap
+	joins        *lookupCap
+	aliases      *aliasStore
+	events       *eventLog
+	updates      *updates.Manager
+	bursts       *burstTracker
+	feed         *incomingFeed
+	phones       *phoneCap
+	contacts     contactsCache
 
 	downloadDir string
 	downloadMax int64

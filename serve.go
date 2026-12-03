@@ -45,6 +45,7 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 		log.Info().Strs("allow", sendPolicy.Allow).Int("max_per_hour", sendPolicy.MaxPerHour).Msg("Sending enabled")
 	}
 
+	client.SetAccountLabel(cmd.String("account-label"))
 	client.SetPhoneLookupsPerDay(int(cmd.Int("phone-lookups-per-day")))
 
 	exportDir := cmd.String("export-dir")

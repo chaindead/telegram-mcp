@@ -60,6 +60,12 @@ func main() {
 				Sources: cli.EnvVars("TG_SESSION_PATH"),
 			},
 			&cli.StringFlag{
+				Name:    "account-label",
+				Usage:   "Name of this account in tg_list_accounts (one server runs one account)",
+				Value:   "default",
+				Sources: cli.EnvVars("TG_ACCOUNT_LABEL"),
+			},
+			&cli.StringFlag{
 				Name:    "schema-version",
 				Usage:   "JSON Schema version URL (e.g. https://json-schema.org/draft-07/schema#)",
 				Sources: cli.EnvVars("TG_SCHEMA_VERSION"),
