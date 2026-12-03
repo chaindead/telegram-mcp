@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -15,26 +17,64 @@ import (
 //
 // Blocked chats are refused by every tool and hidden from listings.
 // With an allow list, write and destructive tools only work inside it;
-// read tools are not limited by it.
+// read tools are not limited by it. An entry "chat#12" limits writes in
+// that forum to topic 12.
 type chatAccess struct {
 	allow, block []string
+
+	// topics holds "chat#topic" allow entries: chat name -> topic ids.
+	topics map[string][]int
 
 	mu        sync.Mutex
 	loaded    bool
 	allowKeys map[string]bool
 	blockKeys map[string]bool
+	// topicKeys lists the forum chats that are allowed only in some
+	// topics, with those topic ids. A chat also allowed as a whole is not
+	// in it.
+	topicKeys map[string]map[int]bool
 }
 
 const selfKey = "self"
 
 // SetChatAccess configures the allow and block lists (dialog names in any
 // form the resolver accepts). Names are resolved on first use.
+//
+// An allow entry "chat#12" allows writes only in topic 12 of that forum.
 func (c *Client) SetChatAccess(allow, block []string) {
-	c.access = &chatAccess{allow: allow, block: block}
+	a := &chatAccess{block: block}
+	for _, entry := range allow {
+		if name, topic, ok := splitTopicEntry(entry); ok {
+			if a.topics == nil {
+				a.topics = map[string][]int{}
+			}
+			a.topics[name] = append(a.topics[name], topic)
+			continue
+		}
+		a.allow = append(a.allow, entry)
+	}
+	c.access = a
+}
+
+// splitTopicEntry splits "chat#12" into the chat and the topic id.
+func splitTopicEntry(entry string) (string, int, bool) {
+	i := strings.LastIndex(entry, "#")
+	if i <= 0 {
+		return "", 0, false
+	}
+	topic, err := strconv.Atoi(entry[i+1:])
+	if err != nil || topic <= 0 {
+		return "", 0, false
+	}
+	return strings.TrimSpace(entry[:i]), topic, true
 }
 
 func (a *chatAccess) empty() bool {
-	return a == nil || (len(a.allow) == 0 && len(a.block) == 0)
+	return a == nil || (len(a.allow) == 0 && len(a.block) == 0 && len(a.topics) == 0)
+}
+
+func (a *chatAccess) hasTopics() bool {
+	return a != nil && len(a.topics) > 0
 }
 
 func inputPeerKey(p tg.InputPeerClass) string {
@@ -83,6 +123,24 @@ func (c *Client) loadAccess(ctx context.Context, api *tg.Client) error {
 		return err
 	}
 
+	topicKeys := map[string]map[int]bool{}
+	for name, ids := range a.topics {
+		p, err := c.resolvePeerRaw(ctx, api, name)
+		if err != nil {
+			return fmt.Errorf("TG_ALLOWED_CHATS entry %q: %w", name, err)
+		}
+		key := inputPeerKey(p)
+		if allowKeys[key] {
+			continue // the whole chat is allowed
+		}
+		if topicKeys[key] == nil {
+			topicKeys[key] = map[int]bool{}
+		}
+		for _, id := range ids {
+			topicKeys[key][id] = true
+		}
+	}
+
 	// Saved Messages also appears as the user's own id in listings.
 	if allowKeys[selfKey] || blockKeys[selfKey] {
 		users, err := api.UsersGetUsers(ctx, []tg.InputUserClass{&tg.InputUserSelf{}})
@@ -102,7 +160,13 @@ func (c *Client) loadAccess(ctx context.Context, api *tg.Client) error {
 		}
 	}
 
-	a.allowKeys, a.blockKeys, a.loaded = allowKeys, blockKeys, true
+	// A topic-limited chat passes the chat check; the tool wrapper then
+	// checks the topic (see checkTopicScope).
+	for key := range topicKeys {
+		allowKeys[key] = true
+	}
+
+	a.allowKeys, a.blockKeys, a.topicKeys, a.loaded = allowKeys, blockKeys, topicKeys, true
 	return nil
 }
 

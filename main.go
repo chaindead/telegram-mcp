@@ -141,7 +141,7 @@ func main() {
 			},
 			&cli.StringSliceFlag{
 				Name:    "allowed-chats",
-				Usage:   "Write and destructive tools only work in these chats (comma separated names)",
+				Usage:   "Write and destructive tools only work in these chats (comma separated names; chat#12 = only topic 12 of a forum)",
 				Sources: cli.EnvVars("TG_ALLOWED_CHATS"),
 			},
 			&cli.StringSliceFlag{

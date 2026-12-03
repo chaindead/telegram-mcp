@@ -294,7 +294,7 @@ TG_EXPOSED_TOOLS=all                        # includes destructive tools
 ### Chat lists
 
 - `TG_BLOCKED_CHATS`: chats every tool refuses; they are also hidden from listings and search results.
-- `TG_ALLOWED_CHATS`: when set, write and destructive tools only work in these chats. Read tools are not limited.
+- `TG_ALLOWED_CHATS`: when set, write and destructive tools only work in these chats. Read tools are not limited. An entry `chat#12` allows writes only in topic 12 of that forum: a write must name the topic (`topic_id`) or reply to or act on messages in it; tools that cannot name a topic (chat settings, forwarding into the chat, writes to General) are refused there. List the chat without `#` to allow all of it.
 
 Both take comma-separated names in any form from [Dialog names](#dialog-names). A name that cannot be resolved makes every call fail until it is fixed, so a typo never silently lifts a restriction.
 
@@ -552,7 +552,7 @@ Every variable has a matching command-line flag.
 | `TG_EVENT_FEED` | `--event-feed` | off | Start the incoming feed with the server |
 | `TG_PHONE_LOOKUPS_PER_DAY` | `--phone-lookups-per-day` | `10` | `tg_resolve_phone` lookups per rolling 24 hours, kept across restarts (`0` disables them) |
 | `TG_EXPOSED_TOOLS` | `--exposed-tools` | `default` | Which tools are offered, see [Tool tiers](#tool-tiers) |
-| `TG_ALLOWED_CHATS` | `--allowed-chats` | empty | Write and destructive tools only work in these chats |
+| `TG_ALLOWED_CHATS` | `--allowed-chats` | empty | Write and destructive tools only work in these chats; `chat#12` limits a forum to topic 12 |
 | `TG_BLOCKED_CHATS` | `--blocked-chats` | empty | Chats every tool refuses and listings hide |
 | `TG_SCHEMA_VERSION` | `--schema-version` | Draft 2020-12 | JSON Schema version of tool definitions |
 | `TG_DEBUG_LOG` | | | Write logs to this file |

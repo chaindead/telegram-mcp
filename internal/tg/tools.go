@@ -74,6 +74,10 @@ func NewTool[T any](c *Client, name, description string, tier Tier, fn func(T) (
 		)
 		if cf, ok := any(args).(confirmer); tier == TierDestructive && (!ok || !cf.Confirmed()) {
 			err = ErrNotConfirmed
+		} else if tier != TierRead && c != nil {
+			if err = c.checkTopicScope(args); err == nil {
+				rsp, err = fn(args)
+			}
 		} else {
 			rsp, err = fn(args)
 		}
