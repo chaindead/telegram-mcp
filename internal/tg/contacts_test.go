@@ -161,7 +161,8 @@ func TestPhoneCapPersistsAndLimitsPerDay(t *testing.T) {
 	}
 	defer db.Close()
 
-	now := time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)
+	// Loading on restart uses the real clock, so the test starts now.
+	now := time.Now().Truncate(time.Second)
 	p, err := newPhoneCap(db, 2)
 	if err != nil {
 		t.Fatal(err)
