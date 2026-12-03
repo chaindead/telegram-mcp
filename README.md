@@ -282,6 +282,8 @@ Every tool has a tier:
 | `write` | Changes something reversible or low impact (drafts, mark as read, folders, export files, sending with limits) | Yes |
 | `destructive` | Hard to undo or affects other people | No: only when named in `TG_EXPOSED_TOOLS`, and every call needs `confirm: true` |
 
+The tier is also sent to the client as MCP tool annotations: `readOnlyHint` for read tools, `destructiveHint` true or false for the others, plus a `title`. Clients that support them can, for example, allow read tools without asking and always ask before destructive ones.
+
 `TG_EXPOSED_TOOLS` chooses what the server offers. It follows chigwell/telegram-mcp's `TELEGRAM_EXPOSED_TOOLS`: a base, then `+` to add and `-` to remove tools (removal wins). Names work with or without the `tg_` prefix.
 
 ```bash

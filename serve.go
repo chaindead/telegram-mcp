@@ -32,7 +32,6 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 		return fmt.Errorf("session file not found(%s): %w", sessionPath, err)
 	}
 
-	server := mcp.NewServer(stdio.NewStdioServerTransport())
 	client := tg.New(int(appID), appHash, sessionPath)
 	defer client.Close()
 
@@ -124,6 +123,7 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 		log.Warn().Strs("names", unknown).Msg("TG_EXPOSED_TOOLS names that match no tool")
 	}
 
+	server := mcp.NewServer(newAnnotatingTransport(stdio.NewStdioServerTransport(), tools))
 	counts := map[string]int{}
 	for _, t := range tools {
 		if err := server.RegisterTool(t.Name, t.Description, t.Handler); err != nil {
