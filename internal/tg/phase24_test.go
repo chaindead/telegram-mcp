@@ -149,14 +149,14 @@ func TestAliasesPersist(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	a, err := newAliasStore(s.db)
+	a, err := newAliasStore(s.db, DefaultAccount)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := a.set(ContactAlias{Alias: "Boss", Chat: "usr[1:2]"}); err != nil {
 		t.Fatal(err)
 	}
-	b, err := newAliasStore(s.db)
+	b, err := newAliasStore(s.db, DefaultAccount)
 	if err != nil {
 		t.Fatal(err)
 	}

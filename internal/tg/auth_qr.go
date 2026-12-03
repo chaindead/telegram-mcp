@@ -18,9 +18,14 @@ import (
 
 // AuthQR logs in by showing a QR code that is scanned in the Telegram app
 // (Settings → Devices → Link Desktop Device).
-func AuthQR(appID int64, appHash string, sessionPath string, password string, newSession bool) error {
+func AuthQR(appID int64, appHash string, sessionPath, account string, password string, newSession bool) error {
+	if err := ValidAccountLabel(account); err != nil {
+		return err
+	}
 	if newSession {
-		RemoveSession(sessionPath)
+		if err := ResetSession(sessionPath, account); err != nil {
+			return fmt.Errorf("reset session: %w", err)
+		}
 	}
 
 	sessionDir := filepath.Dir(sessionPath)
@@ -28,7 +33,7 @@ func AuthQR(appID int64, appHash string, sessionPath string, password string, ne
 		return fmt.Errorf("mkdir(%s): %w", sessionDir, err)
 	}
 
-	storage, err := NewSessionStorage(sessionPath)
+	storage, err := NewSessionStorage(sessionPath, account)
 	if err != nil {
 		return fmt.Errorf("session storage: %w", err)
 	}

@@ -38,7 +38,7 @@ This is a fork of [chaindead/telegram-mcp](https://github.com/chaindead/telegram
 | Tool | What it does |
 |---|---|
 | `tg_me` | Current account info |
-| `tg_list_accounts` | The account this server runs as, with its label (`TG_ACCOUNT_LABEL`) |
+| `tg_list_accounts` | The accounts this server runs, with their labels ([Several accounts](#several-accounts)) |
 | `tg_dialogs` | List dialogs (users, bots, groups, channels), about 100 per page, optional unread-only filter |
 | `tg_dialog` | Messages of one dialog, 50 per page, with message ids, senders and replies |
 | `tg_read` | Mark a dialog as read, all of it or up to `max_id` |
@@ -469,27 +469,13 @@ Files you want Claude to send go in `uploads` next to the session (`~/.telegram-
 
 ### 7. Optional: a second account
 
-One server runs one account. For a second account (for example a business number), log it in with its own session file and add a second entry with its own name:
+Log the second account (for example a business number) into the same session database under its own label, then restart Claude Desktop:
 
-```json
-{
-  "mcpServers": {
-    "telegram": { "...": "as above" },
-    "telegram-business": {
-      "command": "/Users/<you>/.telegram-mcp/telegram-mcp",
-      "env": {
-        "TG_APP_ID": "<your-api-id>",
-        "TG_API_HASH": "<your-api-hash>",
-        "TG_SESSION_PATH": "/Users/<you>/.telegram-mcp/business/session.db",
-        "TG_ACCOUNT_LABEL": "business",
-        "HOME": "/Users/<you>"
-      }
-    }
-  }
-}
+```bash
+telegram-mcp auth --account business --qr
 ```
 
-Each account keeps its own peer cache, send limits, audit log, uploads and exports next to its session, and each entry has its own settings, so sending can be on for one account and off for the other. Claude sees both sets of tools under the two server names; `tg_list_accounts` says which account a server is.
+The same server now runs both accounts; see [Several accounts](#several-accounts) for how tools pick one and how to give each account its own settings.
 
 ### Troubleshooting
 
@@ -543,7 +529,7 @@ telegram-mcp auth --phone <your-phone-number>
 
 Enter the code Telegram sends you. Add `--password <2fa-password>` if you use 2FA.
 
-Add `--new` to either command to replace an existing session.
+Add `--new` to either command to replace an existing session. With a SQLite database, `--new` removes only that account's session and data; other accounts stay.
 
 The command never prints your API credentials or phone number.
 
@@ -557,6 +543,40 @@ export TG_SESSION_PATH=~/.telegram-mcp/session.db
 
 With SQLite, the same database also keeps the peer cache and the send log, so both survive restarts. Use the same `TG_SESSION_PATH` for `auth` and for the server.
 
+### Several accounts
+
+One SQLite session database can hold several accounts. Each account is a row of the `sessions` table under a label, and the other tables (peer cache, send log, audit log, phone lookups, aliases) keep their rows per account, because access hashes and limits belong to one account.
+
+```bash
+telegram-mcp auth --account main --qr        # first account
+telegram-mcp auth --account business --qr    # second account, same database
+telegram-mcp accounts                        # list labels
+telegram-mcp accounts rename default main    # rename (moves its data too)
+telegram-mcp accounts remove business --yes  # delete one account's session and data
+```
+
+Labels use a-z, 0-9, `_` and `-`. An account logged in before labels existed is called `default`.
+
+With more than one account the server runs all of them (or only those in `TG_ACCOUNTS`), and every tool gets an `account` argument:
+
+- read tools use `TG_ACCOUNT` (default `default`) when `account` is empty;
+- write and destructive tools refuse to run until `account` is named, so nothing is sent from the wrong number by accident;
+- `tg_list_accounts` lists every account with its label.
+
+Any of these settings can be set per account by adding `_<LABEL>` (upper case, `-` as `_`): `TG_ALLOW_SEND`, `TG_SEND_ALLOW`, `TG_SEND_MAX_PER_HOUR`, `TG_PHONE_LOOKUPS_PER_DAY`, `TG_ALLOWED_CHATS`, `TG_BLOCKED_CHATS`, `TG_EVENTS`, `TG_EVENT_FEED`. For example, sending only from the business number:
+
+```json
+"env": {
+  "TG_SESSION_PATH": "/Users/<you>/.telegram-mcp/session.db",
+  "TG_ACCOUNT": "main",
+  "TG_ALLOW_SEND_BUSINESS": "1"
+}
+```
+
+A tool that exists for one account only (such as `tg_send_message` above) says so in its description and refuses the other accounts. Downloads and exports go to a subfolder per account; uploads are shared.
+
+The first time this version opens a database from before accounts, it moves the tables to the new layout (old rows go to `default`) and first saves a copy as `session.db.before-accounts` next to it.
+
 ### Environment variables
 
 Every variable has a matching command-line flag.
@@ -566,7 +586,8 @@ Every variable has a matching command-line flag.
 | `TG_APP_ID` | `--app-id` | required | Telegram API ID |
 | `TG_API_HASH` | `--api-hash` | required | Telegram API hash |
 | `TG_SESSION_PATH` | `--session` | `~/.telegram-mcp/session.json` | Session file; `.db`/`.sqlite` uses SQLite |
-| `TG_ACCOUNT_LABEL` | `--account-label` | `default` | Name of this account in `tg_list_accounts` |
+| `TG_ACCOUNT` | `--account` | `default` | Account `auth` logs in, and the account read tools use when none is named |
+| `TG_ACCOUNTS` | `--accounts` | all | Only run these accounts of the session database |
 | `TG_BOT_TOKENS` | `--bot-tokens` | empty | Bot API tokens of bots you own (from @BotFather), for `tg_set_bot_commands`. The server finds each bot by its username; tokens are never shown or logged |
 | `TG_EXPORT_DIR` | `--export-dir` | `exports/` next to the session | Folder for `tg_export`, `tg_export_unread_messages` and `tg_export_contacts` files |
 | `TG_ALLOW_SEND` | `--allow-send` | off | Enable `tg_send_message` |

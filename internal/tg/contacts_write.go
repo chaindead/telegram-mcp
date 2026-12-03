@@ -120,6 +120,7 @@ func (cc *contactsCache) reset() {
 type aliasStore struct {
 	mu      sync.Mutex
 	db      *sql.DB
+	account string
 	entries map[string]ContactAlias // key: lower-case alias
 }
 
@@ -144,20 +145,15 @@ func reservedAlias(a string) bool {
 	return false
 }
 
-func newAliasStore(db *sql.DB) (*aliasStore, error) {
-	s := &aliasStore{db: db, entries: map[string]ContactAlias{}}
+func newAliasStore(db *sql.DB, account string) (*aliasStore, error) {
+	s := &aliasStore{db: db, account: account, entries: map[string]ContactAlias{}}
 	if db == nil {
 		return s, nil
 	}
-	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS contact_aliases (
-		alias    TEXT    PRIMARY KEY,
-		chat     TEXT    NOT NULL,
-		title    TEXT    NOT NULL DEFAULT '',
-		added_at INTEGER NOT NULL
-	)`); err != nil {
-		return nil, fmt.Errorf("create contact_aliases table: %w", err)
+	if err := ensureAccountTables(db); err != nil {
+		return nil, err
 	}
-	rows, err := db.Query(`SELECT alias, chat, title, added_at FROM contact_aliases`)
+	rows, err := db.Query(`SELECT alias, chat, title, added_at FROM contact_aliases WHERE account = ?`, account)
 	if err != nil {
 		return nil, fmt.Errorf("load contact_aliases: %w", err)
 	}
@@ -190,9 +186,9 @@ func (s *aliasStore) set(a ContactAlias) error {
 	now := time.Now()
 	a.Added = now.Format(time.DateTime)
 	if s.db != nil {
-		if _, err := s.db.Exec(`INSERT INTO contact_aliases (alias, chat, title, added_at) VALUES (?, ?, ?, ?)
-			ON CONFLICT(alias) DO UPDATE SET chat = excluded.chat, title = excluded.title, added_at = excluded.added_at`,
-			strings.ToLower(a.Alias), a.Chat, a.Title, now.Unix()); err != nil {
+		if _, err := s.db.Exec(`INSERT INTO contact_aliases (account, alias, chat, title, added_at) VALUES (?, ?, ?, ?, ?)
+			ON CONFLICT(account, alias) DO UPDATE SET chat = excluded.chat, title = excluded.title, added_at = excluded.added_at`,
+			s.account, strings.ToLower(a.Alias), a.Chat, a.Title, now.Unix()); err != nil {
 			return fmt.Errorf("save alias: %w", err)
 		}
 	}
@@ -208,7 +204,7 @@ func (s *aliasStore) remove(alias string) (bool, error) {
 		return false, nil
 	}
 	if s.db != nil {
-		if _, err := s.db.Exec(`DELETE FROM contact_aliases WHERE alias = ?`, key); err != nil {
+		if _, err := s.db.Exec(`DELETE FROM contact_aliases WHERE account = ? AND alias = ?`, s.account, key); err != nil {
 			return false, fmt.Errorf("delete alias: %w", err)
 		}
 	}
@@ -232,7 +228,7 @@ func (s *aliasStore) list() []ContactAlias {
 
 func (c *Client) aliasesStore() *aliasStore {
 	if c.aliases == nil {
-		c.aliases, _ = newAliasStore(nil)
+		c.aliases, _ = newAliasStore(nil, "")
 	}
 	return c.aliases
 }

@@ -39,6 +39,10 @@ type Tool struct {
 	Description string
 	Tier        Tier
 	Handler     any
+
+	// withAccount builds a handler taking WithAccount[T] that runs the
+	// handler route returns for the named account.
+	withAccount func(route func(account string) (any, error)) any
 }
 
 // Confirm is embedded in the arguments of destructive tools.
@@ -88,5 +92,14 @@ func NewTool[T any](c *Client, name, description string, tier Tier, fn func(T) (
 		return rsp, err
 	}
 
-	return Tool{Name: name, Description: description, Tier: tier, Handler: handler}
+	withAccount := func(route func(account string) (any, error)) any {
+		return func(args WithAccount[T]) (*mcp.ToolResponse, error) {
+			h, err := route(args.Account)
+			if err != nil {
+				return nil, err
+			}
+			return h.(func(T) (*mcp.ToolResponse, error))(args.Args)
+		}
+	}
+	return Tool{Name: name, Description: description, Tier: tier, Handler: handler, withAccount: withAccount}
 }

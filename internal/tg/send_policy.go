@@ -40,31 +40,24 @@ type sentRecord struct {
 // sendLog remembers recent sends (persisted when a SQLite session is used)
 // so limits survive restarts.
 type sendLog struct {
-	mu     sync.Mutex
-	db     *sql.DB
-	recent []sentRecord
-	now    func() time.Time
+	mu      sync.Mutex
+	db      *sql.DB
+	account string
+	recent  []sentRecord
+	now     func() time.Time
 }
 
-func newSendLog(db *sql.DB) (*sendLog, error) {
-	l := &sendLog{db: db, now: time.Now}
+func newSendLog(db *sql.DB, account string) (*sendLog, error) {
+	l := &sendLog{db: db, account: account, now: time.Now}
 	if db == nil {
 		return l, nil
 	}
-
-	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS sent_messages (
-		id         INTEGER PRIMARY KEY AUTOINCREMENT,
-		peer       TEXT    NOT NULL,
-		text_hash  TEXT    NOT NULL,
-		message_id INTEGER NOT NULL DEFAULT 0,
-		scheduled  INTEGER NOT NULL DEFAULT 0,
-		sent_at    INTEGER NOT NULL
-	)`); err != nil {
-		return nil, fmt.Errorf("create sent_messages table: %w", err)
+	if err := ensureAccountTables(db); err != nil {
+		return nil, err
 	}
 
-	rows, err := db.Query(`SELECT peer, text_hash, sent_at FROM sent_messages WHERE sent_at >= ?`,
-		l.now().Add(-time.Hour).Unix())
+	rows, err := db.Query(`SELECT peer, text_hash, sent_at FROM sent_messages WHERE account = ? AND sent_at >= ?`,
+		account, l.now().Add(-time.Hour).Unix())
 	if err != nil {
 		return nil, fmt.Errorf("load sent_messages: %w", err)
 	}
@@ -137,7 +130,7 @@ func (l *sendLog) record(peerKey, hash string, messageID int, scheduled bool) {
 	l.recent = append(l.recent, sentRecord{PeerKey: peerKey, TextHash: hash, At: at})
 
 	if l.db != nil {
-		_, _ = l.db.Exec(`INSERT INTO sent_messages (peer, text_hash, message_id, scheduled, sent_at) VALUES (?, ?, ?, ?, ?)`,
+		_, _ = l.db.Exec(`INSERT INTO sent_messages (account, peer, text_hash, message_id, scheduled, sent_at) VALUES (?, ?, ?, ?, ?, ?)`, l.account,
 			peerKey, hash, messageID, scheduled, at.Unix())
 	}
 }

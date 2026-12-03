@@ -65,37 +65,26 @@ type PeerCache struct {
 	byID       map[string]Peer // kind:id
 	byUsername map[string]Peer // lowercase username
 	db         *sql.DB
+	account    string
 }
 
 func peerKey(kind string, id int64) string { return fmt.Sprintf("%s:%d", kind, id) }
 
-func NewPeerCache(db *sql.DB) (*PeerCache, error) {
+func NewPeerCache(db *sql.DB, account string) (*PeerCache, error) {
 	p := &PeerCache{
 		byID:       make(map[string]Peer),
 		byUsername: make(map[string]Peer),
 		db:         db,
+		account:    account,
 	}
 	if db == nil {
 		return p, nil
 	}
-
-	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS peers (
-		kind        TEXT    NOT NULL,
-		id          INTEGER NOT NULL,
-		access_hash INTEGER NOT NULL DEFAULT 0,
-		username    TEXT    NOT NULL DEFAULT '',
-		updated_at  INTEGER NOT NULL DEFAULT (unixepoch()),
-		PRIMARY KEY (kind, id)
-	)`); err != nil {
-		return nil, fmt.Errorf("create peers table: %w", err)
-	}
-	// Added after the first release of the table.
-	if _, err := db.Exec(`ALTER TABLE peers ADD COLUMN title TEXT NOT NULL DEFAULT ''`); err != nil &&
-		!strings.Contains(err.Error(), "duplicate column") {
-		return nil, fmt.Errorf("migrate peers table: %w", err)
+	if err := ensureAccountTables(db); err != nil {
+		return nil, err
 	}
 
-	rows, err := db.Query(`SELECT kind, id, access_hash, username, title FROM peers`)
+	rows, err := db.Query(`SELECT kind, id, access_hash, username, title FROM peers WHERE account = ?`, account)
 	if err != nil {
 		return nil, fmt.Errorf("load peers: %w", err)
 	}
@@ -197,9 +186,9 @@ func (p *PeerCache) persist(peers []Peer) error {
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	stmt, err := tx.Prepare(`INSERT INTO peers (kind, id, access_hash, username, title, updated_at)
-		VALUES (?, ?, ?, ?, ?, unixepoch())
-		ON CONFLICT(kind, id) DO UPDATE SET
+	stmt, err := tx.Prepare(`INSERT INTO peers (account, kind, id, access_hash, username, title, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, unixepoch())
+		ON CONFLICT(account, kind, id) DO UPDATE SET
 			access_hash = excluded.access_hash,
 			username    = excluded.username,
 			title       = excluded.title,
@@ -210,7 +199,7 @@ func (p *PeerCache) persist(peers []Peer) error {
 	defer stmt.Close()
 
 	for _, peer := range peers {
-		if _, err := stmt.Exec(peer.Kind, peer.ID, peer.AccessHash, peer.Username, peer.Title); err != nil {
+		if _, err := stmt.Exec(p.account, peer.Kind, peer.ID, peer.AccessHash, peer.Username, peer.Title); err != nil {
 			return err
 		}
 	}

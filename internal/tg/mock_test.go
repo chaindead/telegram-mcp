@@ -14,15 +14,15 @@ func newMockClient(t *testing.T) (*Client, *tgmock.Mock) {
 	t.Helper()
 
 	mock := tgmock.NewRequire(t)
-	peers, err := NewPeerCache(nil)
+	peers, err := NewPeerCache(nil, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	sends, err := newSendLog(nil)
+	sends, err := newSendLog(nil, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	audit, err := newAuditLog(nil)
+	audit, err := newAuditLog(nil, "")
 	if err != nil {
 		t.Fatal(err)
 	}

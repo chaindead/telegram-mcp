@@ -59,8 +59,9 @@ type Client struct {
 	cancel context.CancelFunc
 }
 
+// New opens the default account of a session path (JSON file or SQLite).
 func New(appID int, appHash, sessionPath string) *Client {
-	storage, err := NewSessionStorage(sessionPath)
+	storage, err := NewSessionStorage(sessionPath, DefaultAccount)
 	if err != nil {
 		log.Fatal().Err(err).Str("session", sessionPath).Msg("Failed to open session storage")
 	}
@@ -69,43 +70,52 @@ func New(appID int, appHash, sessionPath string) *Client {
 	if s, ok := storage.(*SQLiteSession); ok {
 		db = s.db
 	}
+	return newClient(appID, appHash, storage, db, DefaultAccount)
+}
 
-	peers, err := NewPeerCache(db)
+// NewAccount returns the client of one account in a shared database.
+func NewAccount(appID int, appHash string, db *sql.DB, account string) *Client {
+	return newClient(appID, appHash, NewAccountSession(db, account), db, account)
+}
+
+func newClient(appID int, appHash string, storage telegram.SessionStorage, db *sql.DB, account string) *Client {
+	peers, err := NewPeerCache(db, account)
 	if err != nil {
 		log.Fatal().Err(err).Msg("Failed to open peer cache")
 	}
 
-	sends, err := newSendLog(db)
+	sends, err := newSendLog(db, account)
 	if err != nil {
 		log.Fatal().Err(err).Msg("Failed to open send log")
 	}
 
-	audit, err := newAuditLog(db)
+	audit, err := newAuditLog(db, account)
 	if err != nil {
 		log.Fatal().Err(err).Msg("Failed to open audit log")
 	}
 
-	phones, err := newPhoneCap(db, DefaultPhoneLookupsPerDay)
+	phones, err := newPhoneCap(db, account, DefaultPhoneLookupsPerDay)
 	if err != nil {
 		log.Fatal().Err(err).Msg("Failed to open phone lookup log")
 	}
 
-	aliases, err := newAliasStore(db)
+	aliases, err := newAliasStore(db, account)
 	if err != nil {
 		log.Fatal().Err(err).Msg("Failed to open contact aliases")
 	}
 
 	return &Client{
-		aliases: aliases,
-		phones:  phones,
-		appID:   appID,
-		appHash: appHash,
-		storage: storage,
-		peers:   peers,
-		sends:   sends,
-		audit:   audit,
-		lookups: newLookupCap("username lookup", 30, 10),
-		joins:   newLookupCap("channel join", joinsPerHour, 2),
+		aliases:      aliases,
+		phones:       phones,
+		appID:        appID,
+		appHash:      appHash,
+		storage:      storage,
+		peers:        peers,
+		sends:        sends,
+		audit:        audit,
+		accountLabel: account,
+		lookups:      newLookupCap("username lookup", 30, 10),
+		joins:        newLookupCap("channel join", joinsPerHour, 2),
 	}
 }
 

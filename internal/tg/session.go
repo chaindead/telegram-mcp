@@ -24,33 +24,58 @@ func IsSQLitePath(path string) bool {
 	return false
 }
 
-// NewSessionStorage returns SQLite storage for .db/.sqlite paths and the
-// JSON file storage otherwise.
-func NewSessionStorage(path string) (telegram.SessionStorage, error) {
+// NewSessionStorage returns SQLite storage for .db/.sqlite paths (the
+// account's row of the sessions table) and the JSON file storage otherwise
+// (one account only).
+func NewSessionStorage(path, account string) (telegram.SessionStorage, error) {
 	if !IsSQLitePath(path) {
+		if account != DefaultAccount {
+			return nil, fmt.Errorf("several accounts need a SQLite session database (.db), not %s", filepath.Base(path))
+		}
 		return &telegram.FileSessionStorage{Path: path}, nil
 	}
-	return OpenSQLiteSession(path)
-}
-
-// RemoveSession deletes a stored session (JSON file or SQLite database).
-func RemoveSession(path string) {
-	_ = os.Remove(path)
-	if IsSQLitePath(path) {
-		_ = os.Remove(path + "-wal")
-		_ = os.Remove(path + "-shm")
+	db, err := OpenSQLiteDB(path)
+	if err != nil {
+		return nil, err
 	}
+	return &SQLiteSession{db: db, name: account, ownsDB: true}, nil
 }
 
-// SQLiteSession stores the MTProto session in a SQLite table.
+// ResetSession deletes one account's stored session and data. A JSON
+// session file is removed; in a SQLite database only that account's rows
+// go, other accounts stay.
+func ResetSession(path, account string) error {
+	if !IsSQLitePath(path) {
+		_ = os.Remove(path)
+		return nil
+	}
+	if _, err := os.Stat(path); err != nil {
+		return nil // nothing stored yet
+	}
+	db, err := OpenSQLiteDB(path)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	return DeleteAccountData(db, account)
+}
+
+// SQLiteSession stores one account's MTProto session as a row of the
+// sessions table (name = account label).
 type SQLiteSession struct {
-	db *sql.DB
-	mu sync.Mutex
+	db     *sql.DB
+	name   string
+	ownsDB bool
+	mu     sync.Mutex
 }
 
-const sessionKey = "default"
+// NewAccountSession returns the session of one account in an open database.
+func NewAccountSession(db *sql.DB, account string) *SQLiteSession {
+	return &SQLiteSession{db: db, name: account}
+}
 
-func OpenSQLiteSession(path string) (*SQLiteSession, error) {
+// OpenSQLiteDB opens (or creates) the database that holds every account.
+func OpenSQLiteDB(path string) (*sql.DB, error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 		return nil, fmt.Errorf("mkdir: %w", err)
 	}
@@ -69,9 +94,28 @@ func OpenSQLiteSession(path string) (*SQLiteSession, error) {
 		_ = db.Close()
 		return nil, fmt.Errorf("create sessions table: %w", err)
 	}
+	// Before the first move to per-account tables, keep a copy of the
+	// database next to it (it holds the session: same 0600 mode).
+	if migrate, err := needsAccountMigration(db); err != nil {
+		_ = db.Close()
+		return nil, err
+	} else if migrate {
+		backup := path + ".before-accounts"
+		if _, err := os.Stat(backup); os.IsNotExist(err) {
+			if _, err := db.Exec(`VACUUM INTO ?`, backup); err != nil {
+				_ = db.Close()
+				return nil, fmt.Errorf("back up before migration: %w", err)
+			}
+			_ = os.Chmod(backup, 0600)
+		}
+	}
+	if err := ensureAccountTables(db); err != nil {
+		_ = db.Close()
+		return nil, err
+	}
 	_ = os.Chmod(path, 0600)
 
-	return &SQLiteSession{db: db}, nil
+	return db, nil
 }
 
 func (s *SQLiteSession) LoadSession(ctx context.Context) ([]byte, error) {
@@ -79,7 +123,7 @@ func (s *SQLiteSession) LoadSession(ctx context.Context) ([]byte, error) {
 	defer s.mu.Unlock()
 
 	var data []byte
-	err := s.db.QueryRowContext(ctx, `SELECT data FROM sessions WHERE name = ?`, sessionKey).Scan(&data)
+	err := s.db.QueryRowContext(ctx, `SELECT data FROM sessions WHERE name = ?`, s.name).Scan(&data)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, session.ErrNotFound
 	}
@@ -94,11 +138,26 @@ func (s *SQLiteSession) StoreSession(ctx context.Context, data []byte) error {
 	defer s.mu.Unlock()
 
 	_, err := s.db.ExecContext(ctx, `INSERT INTO sessions (name, data, updated_at) VALUES (?, ?, unixepoch())
-		ON CONFLICT(name) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`, sessionKey, data)
+		ON CONFLICT(name) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`, s.name, data)
 	if err != nil {
 		return fmt.Errorf("store session: %w", err)
 	}
 	return nil
 }
 
-func (s *SQLiteSession) Close() error { return s.db.Close() }
+// Close closes the database when this session opened it.
+func (s *SQLiteSession) Close() error {
+	if s.ownsDB {
+		return s.db.Close()
+	}
+	return nil
+}
+
+// OpenSQLiteSession opens a database and the default account's session in it.
+func OpenSQLiteSession(path string) (*SQLiteSession, error) {
+	db, err := OpenSQLiteDB(path)
+	if err != nil {
+		return nil, err
+	}
+	return &SQLiteSession{db: db, name: DefaultAccount, ownsDB: true}, nil
+}

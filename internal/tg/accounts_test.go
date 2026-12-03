@@ -8,7 +8,7 @@ import (
 
 func TestListAccounts(t *testing.T) {
 	c, mock := newMockClient(t)
-	c.SetAccountLabel("business")
+	c.accountLabel = "business"
 	mock.ExpectCall(&tg.UsersGetUsersRequest{ID: []tg.InputUserClass{&tg.InputUserSelf{}}}).
 		ThenResult(&tg.UserClassVector{Elems: []tg.UserClass{&tg.User{ID: 77, Self: true, FirstName: "Ann", Username: "ann", Status: &tg.UserStatusRecently{}}}})
 

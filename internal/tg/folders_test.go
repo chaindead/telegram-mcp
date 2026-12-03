@@ -60,7 +60,7 @@ func TestFolderPeerEdits(t *testing.T) {
 }
 
 func TestDescribeInputPeer(t *testing.T) {
-	cache, _ := NewPeerCache(nil)
+	cache, _ := NewPeerCache(nil, "")
 	cache.Add(nil, []tg.ChatClass{&tg.Channel{ID: 9, AccessHash: 99, Username: "dev", Title: "Dev news"}})
 	c := &Client{peers: cache}
 

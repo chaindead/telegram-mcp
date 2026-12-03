@@ -15,8 +15,9 @@ import (
 // auditLog records every write and destructive tool call. It stores the
 // target chat and a hash of the arguments, never message text.
 type auditLog struct {
-	db  *sql.DB
-	now func() time.Time
+	db      *sql.DB
+	account string
+	now     func() time.Time
 }
 
 // AuditEntry is one recorded call.
@@ -30,23 +31,13 @@ type AuditEntry struct {
 	ArgsHash string
 }
 
-func newAuditLog(db *sql.DB) (*auditLog, error) {
-	a := &auditLog{db: db, now: time.Now}
+func newAuditLog(db *sql.DB, account string) (*auditLog, error) {
+	a := &auditLog{db: db, account: account, now: time.Now}
 	if db == nil {
 		return a, nil
 	}
-
-	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS audit_log (
-		id        INTEGER PRIMARY KEY AUTOINCREMENT,
-		at        INTEGER NOT NULL,
-		tool      TEXT    NOT NULL,
-		tier      TEXT    NOT NULL,
-		chat      TEXT    NOT NULL DEFAULT '',
-		ok        INTEGER NOT NULL,
-		error     TEXT    NOT NULL DEFAULT '',
-		args_hash TEXT    NOT NULL
-	)`); err != nil {
-		return nil, fmt.Errorf("create audit_log table: %w", err)
+	if err := ensureAccountTables(db); err != nil {
+		return nil, err
 	}
 
 	return a, nil
@@ -108,8 +99,8 @@ func (a *auditLog) Record(tool string, tier Tier, args any, callErr error) {
 	if a.db == nil {
 		return
 	}
-	if _, err := a.db.Exec(`INSERT INTO audit_log (at, tool, tier, chat, ok, error, args_hash) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		e.At.Unix(), e.Tool, e.Tier, e.Chat, e.OK, e.Error, e.ArgsHash); err != nil {
+	if _, err := a.db.Exec(`INSERT INTO audit_log (account, at, tool, tier, chat, ok, error, args_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		a.account, e.At.Unix(), e.Tool, e.Tier, e.Chat, e.OK, e.Error, e.ArgsHash); err != nil {
 		log.Warn().Err(err).Msg("Failed to write audit log")
 	}
 }
@@ -119,7 +110,7 @@ func (a *auditLog) Recent(n int) ([]AuditEntry, error) {
 	if a.db == nil {
 		return nil, nil
 	}
-	rows, err := a.db.Query(`SELECT at, tool, tier, chat, ok, error, args_hash FROM audit_log ORDER BY id DESC LIMIT ?`, n)
+	rows, err := a.db.Query(`SELECT at, tool, tier, chat, ok, error, args_hash FROM audit_log WHERE account = ? ORDER BY id DESC LIMIT ?`, a.account, n)
 	if err != nil {
 		return nil, err
 	}

@@ -109,7 +109,7 @@ func TestAuditRecordsWritesWithoutText(t *testing.T) {
 	}
 	defer s.Close()
 
-	audit, err := newAuditLog(s.db)
+	audit, err := newAuditLog(s.db, DefaultAccount)
 	if err != nil {
 		t.Fatal(err)
 	}

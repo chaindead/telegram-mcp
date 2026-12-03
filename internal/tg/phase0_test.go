@@ -43,7 +43,7 @@ func TestPeerCachePersists(t *testing.T) {
 	}
 	defer s.Close()
 
-	cache, err := NewPeerCache(s.db)
+	cache, err := NewPeerCache(s.db, DefaultAccount)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,7 +59,7 @@ func TestPeerCachePersists(t *testing.T) {
 		},
 	)
 
-	reloaded, err := NewPeerCache(s.db)
+	reloaded, err := NewPeerCache(s.db, DefaultAccount)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,7 +78,7 @@ func TestPeerCachePersists(t *testing.T) {
 }
 
 func TestResolvePeerOffline(t *testing.T) {
-	cache, _ := NewPeerCache(nil)
+	cache, _ := NewPeerCache(nil, "")
 	cache.Add([]tg.UserClass{&tg.User{ID: 7, AccessHash: 77, Username: "bob"}}, nil)
 	c := &Client{peers: cache}
 	ctx := context.Background()
@@ -112,7 +112,7 @@ func TestUsernameForUserWithoutOne(t *testing.T) {
 }
 
 func TestResolveSavedMessages(t *testing.T) {
-	cache, _ := NewPeerCache(nil)
+	cache, _ := NewPeerCache(nil, "")
 	c := &Client{peers: cache}
 	for _, name := range []string{"me", "Saved Messages", "self"} {
 		p, err := c.resolvePeer(context.Background(), nil, name)

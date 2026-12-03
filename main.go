@@ -60,10 +60,15 @@ func main() {
 				Sources: cli.EnvVars("TG_SESSION_PATH"),
 			},
 			&cli.StringFlag{
-				Name:    "account-label",
-				Usage:   "Name of this account in tg_list_accounts (one server runs one account)",
+				Name:    "account",
+				Usage:   "Account label: which account auth logs in, and the account read tools use when none is named",
 				Value:   "default",
-				Sources: cli.EnvVars("TG_ACCOUNT_LABEL"),
+				Sources: cli.EnvVars("TG_ACCOUNT"),
+			},
+			&cli.StringSliceFlag{
+				Name:    "accounts",
+				Usage:   "Only run these accounts of the session database (comma separated labels). Empty: all",
+				Sources: cli.EnvVars("TG_ACCOUNTS"),
 			},
 			&cli.StringSliceFlag{
 				Name:    "bot-tokens",
@@ -194,6 +199,29 @@ func main() {
 					},
 				},
 				Action: authCommand,
+			},
+			{
+				Name:   "accounts",
+				Usage:  "List the accounts in the session database",
+				Action: accountsList,
+				Commands: []*cli.Command{
+					{
+						Name:      "rename",
+						Usage:     "Rename an account: accounts rename <old> <new>",
+						ArgsUsage: "<old> <new>",
+						Action:    accountsRename,
+					},
+					{
+						Name:      "remove",
+						Usage:     "Delete an account's session and data: accounts remove <label> --yes",
+						ArgsUsage: "<label>",
+						Flags: []cli.Flag{&cli.BoolFlag{
+							Name:  "yes",
+							Usage: "Confirm the deletion",
+						}},
+						Action: accountsRemove,
+					},
+				},
 			},
 		},
 		Action: serve,

@@ -12,7 +12,7 @@ func (c *Client) Tools() []Tool {
 	tools := []Tool{
 		// Account and dialogs.
 		NewTool(c, "tg_me", "Get current telegram account info", TierRead, c.GetMe),
-		NewTool(c, "tg_list_accounts", "The account this server runs as, with its label (TG_ACCOUNT_LABEL). One server = one account; run one server entry per account", TierRead, c.ListAccounts),
+		NewTool(c, "tg_list_accounts", "The accounts this server runs, with their labels", TierRead, c.ListAccounts),
 		NewTool(c, "tg_dialogs", "Get list of telegram dialogs (chats, channels, users)", TierRead, c.GetDialogs),
 		NewTool(c, "tg_dialog", "Get messages of telegram dialog. name is the dialog name from tg_dialogs: username, usr[id:hash], cht[id] or chn[id:hash]", TierRead, c.GetHistory),
 		NewTool(c, "tg_send", "Save a draft message in a dialog (not sent; the user sends it)", TierWrite, c.SendDraft),

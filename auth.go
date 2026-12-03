@@ -18,21 +18,23 @@ func authCommand(_ context.Context, cmd *cli.Command) error {
 	appID := cmd.Root().Int("app-id")
 	apiHash := cmd.Root().String("api-hash")
 	sessionPath := cmd.Root().String("session")
+	account := cmd.Root().String("account")
 
 	// API credentials and the phone number are never logged.
 	log.Info().
 		Str("session", sessionPath).
+		Str("account", account).
 		Bool("qr", cmd.Bool("qr")).
 		Msg("Authenticate with Telegram")
 
 	var err error
 	switch {
 	case cmd.Bool("qr"):
-		err = tg.AuthQR(appID, apiHash, sessionPath, pass, newSession)
+		err = tg.AuthQR(appID, apiHash, sessionPath, account, pass, newSession)
 	case phone == "":
 		return fmt.Errorf("either --phone or --qr is required")
 	default:
-		err = tg.Auth(phone, appID, apiHash, sessionPath, pass, newSession)
+		err = tg.Auth(phone, appID, apiHash, sessionPath, account, pass, newSession)
 	}
 	if err != nil {
 		log.Fatal().Err(err).Msg("Failed to authenticate with Telegram")

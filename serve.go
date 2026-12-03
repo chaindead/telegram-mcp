@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/chaindead/telegram-mcp/internal/tg"
@@ -32,85 +33,32 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 		return fmt.Errorf("session file not found(%s): %w", sessionPath, err)
 	}
 
-	client := tg.New(int(appID), appHash, sessionPath)
-	defer client.Close()
-
-	sendPolicy := tg.DefaultSendPolicy()
-	sendPolicy.Enabled = cmd.Bool("allow-send")
-	sendPolicy.MaxPerHour = int(cmd.Int("send-max-per-hour"))
-	sendPolicy.Allow = cleanList(cmd.StringSlice("send-allow"))
-	client.SetSendPolicy(sendPolicy)
-	if sendPolicy.Enabled {
-		log.Info().Strs("allow", sendPolicy.Allow).Int("max_per_hour", sendPolicy.MaxPerHour).Msg("Sending enabled")
+	labels, clients, err := openAccounts(cmd, int(appID), appHash, sessionPath)
+	if err != nil {
+		return err
 	}
-
-	client.SetAccountLabel(cmd.String("account-label"))
-	client.SetBotTokens(cmd.StringSlice("bot-tokens"))
-	client.SetPhoneLookupsPerDay(int(cmd.Int("phone-lookups-per-day")))
-
-	exportDir := cmd.String("export-dir")
-	if exportDir == "" {
-		exportDir = filepath.Join(filepath.Dir(sessionPath), "exports")
-	}
-	client.SetExportDir(exportDir)
-
-	downloadDir := cmd.String("download-dir")
-	if downloadDir == "" {
-		downloadDir = filepath.Join(filepath.Dir(sessionPath), "downloads")
-	}
-	client.SetDownloadDir(downloadDir, int(cmd.Int("download-max-mb")))
-	uploadDir := cmd.String("upload-dir")
-	if uploadDir == "" {
-		uploadDir = filepath.Join(filepath.Dir(sessionPath), "uploads")
-	}
-	client.SetUploadDir(uploadDir, int(cmd.Int("upload-max-mb")))
-	client.SetChatAccess(cleanList(cmd.StringSlice("allowed-chats")), cleanList(cmd.StringSlice("blocked-chats")))
-	if cmd.Bool("events") && !dryRun {
-		feedFile := cmd.String("event-feed-file")
-		if feedFile == "" {
-			feedFile = filepath.Join(filepath.Dir(sessionPath), "incoming_feed.jsonl")
+	defer func() {
+		for _, c := range clients {
+			c.Close()
 		}
-		client.SetFeedFile(feedFile)
-		client.EnableEvents(int(cmd.Int("event-log-size")))
-		if cmd.Bool("event-feed") {
-			if _, err := client.EnableIncomingFeed(tg.EnableFeedArguments{}); err != nil {
-				return fmt.Errorf("incoming feed: %w", err)
-			}
+	}()
+
+	defaultAccount := strings.ToLower(strings.TrimSpace(cmd.String("account")))
+	if clients[defaultAccount] == nil {
+		if len(labels) > 1 {
+			return fmt.Errorf("TG_ACCOUNT %q is not one of the accounts %s", defaultAccount, strings.Join(labels, ", "))
 		}
-		log.Info().Int("log_size", int(cmd.Int("event-log-size"))).Msg("Events enabled")
+		defaultAccount = labels[0]
+	}
+
+	for _, label := range labels {
+		if err := configureAccount(cmd, clients[label], label, sessionPath, len(labels) > 1, dryRun); err != nil {
+			return fmt.Errorf("account %s: %w", label, err)
+		}
 	}
 
 	if dryRun {
-		answer, err := client.GetMe(tg.EmptyArguments{})
-		if err != nil {
-			return fmt.Errorf("get user: %w", err)
-		}
-
-		data, err := json.MarshalIndent(answer, "", "  ")
-		if err != nil {
-			return fmt.Errorf("marshal: %w", err)
-		}
-
-		log.Info().RawJSON("answer", data).Msg("Check GetMe: OK")
-
-		answer, err = client.GetDialogs(tg.DialogsArguments{Offset: "", OnlyUnread: true})
-		if err != nil {
-			return fmt.Errorf("get dialogs: %w", err)
-		}
-
-		log.Info().RawJSON("answer", []byte(answer.Content[0].TextContent.Text)).Msg("Check GetDialogs: OK")
-
-		// Dry run is read-only on purpose: it never sends, drafts or marks messages as read.
-		if name := os.Getenv("TG_TEST_USERNAME"); name != "" {
-			answer, err = client.GetHistory(tg.HistoryArguments{Name: name})
-			if err != nil {
-				return fmt.Errorf("get history(%s): %w", name, err)
-			}
-
-			log.Info().RawJSON("answer", []byte(answer.Content[0].TextContent.Text)).Msg("Check GetHistory: OK")
-		}
-
-		return nil
+		return dryRunCheck(clients[defaultAccount])
 	}
 
 	exposure, err := tg.ParseExposure(cmd.String("exposed-tools"))
@@ -118,7 +66,13 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	tools, unknown := exposure.Filter(client.Tools())
+	all := clients[defaultAccount].Tools()
+	if len(labels) > 1 {
+		if all, err = tg.MultiAccountTools(labels, clients, defaultAccount); err != nil {
+			return err
+		}
+	}
+	tools, unknown := exposure.Filter(all)
 	if len(unknown) > 0 {
 		log.Warn().Strs("names", unknown).Msg("TG_EXPOSED_TOOLS names that match no tool")
 	}
@@ -131,17 +85,203 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 		}
 		counts[t.Tier.String()]++
 	}
-	log.Info().Int("read", counts["read"]).Int("write", counts["write"]).Int("destructive", counts["destructive"]).Msg("Tools registered")
+	log.Info().Strs("accounts", labels).Str("default", defaultAccount).
+		Int("read", counts["read"]).Int("write", counts["write"]).Int("destructive", counts["destructive"]).Msg("Tools registered")
 
 	if err := server.Serve(); err != nil {
 		return fmt.Errorf("serve: %w", err)
 	}
 
-	if cmd.Bool("events") {
-		go client.KeepConnected(ctx)
+	for _, label := range labels {
+		if accountBool(cmd, "events", "TG_EVENTS", label) {
+			go clients[label].KeepConnected(ctx)
+		}
 	}
 
 	<-ctx.Done()
+
+	return nil
+}
+
+// openAccounts opens every account of a SQLite session database (or the one
+// account of a JSON session file).
+func openAccounts(cmd *cli.Command, appID int, appHash, sessionPath string) ([]string, map[string]*tg.Client, error) {
+	if !tg.IsSQLitePath(sessionPath) {
+		return []string{tg.DefaultAccount}, map[string]*tg.Client{tg.DefaultAccount: tg.New(appID, appHash, sessionPath)}, nil
+	}
+
+	db, err := tg.OpenSQLiteDB(sessionPath)
+	if err != nil {
+		return nil, nil, err
+	}
+	stored, err := tg.AccountLabels(db)
+	if err != nil {
+		return nil, nil, err
+	}
+	labels := stored
+	if only := cleanList(cmd.StringSlice("accounts")); len(only) > 0 {
+		have := map[string]bool{}
+		for _, l := range stored {
+			have[l] = true
+		}
+		labels = nil
+		for _, l := range only {
+			l = strings.ToLower(l)
+			if !have[l] {
+				return nil, nil, fmt.Errorf("TG_ACCOUNTS: no account %q in the session database (have: %s)", l, strings.Join(stored, ", "))
+			}
+			labels = append(labels, l)
+		}
+	}
+	if len(labels) == 0 {
+		return nil, nil, fmt.Errorf("no accounts in %s: log in with telegram-mcp auth --account <label>", sessionPath)
+	}
+
+	clients := map[string]*tg.Client{}
+	for _, l := range labels {
+		clients[l] = tg.NewAccount(appID, appHash, db, l)
+	}
+	return labels, clients, nil
+}
+
+// accountEnv returns the per-account value of a setting: NAME_<LABEL>
+// (label in upper case, - as _), e.g. TG_ALLOW_SEND_BUSINESS.
+func accountEnv(env, label string) (string, bool) {
+	key := env + "_" + strings.ToUpper(strings.ReplaceAll(label, "-", "_"))
+	return os.LookupEnv(key)
+}
+
+func accountBool(cmd *cli.Command, flag, env, label string) bool {
+	if v, ok := accountEnv(env, label); ok {
+		b, err := strconv.ParseBool(strings.TrimSpace(v))
+		return err == nil && b
+	}
+	return cmd.Bool(flag)
+}
+
+func accountInt(cmd *cli.Command, flag, env, label string) (int, error) {
+	if v, ok := accountEnv(env, label); ok {
+		n, err := strconv.Atoi(strings.TrimSpace(v))
+		if err != nil {
+			return 0, fmt.Errorf("%s_%s: %w", env, strings.ToUpper(label), err)
+		}
+		return n, nil
+	}
+	return int(cmd.Int(flag)), nil
+}
+
+func accountList(cmd *cli.Command, flag, env, label string) []string {
+	if v, ok := accountEnv(env, label); ok {
+		return cleanList(strings.Split(v, ","))
+	}
+	return cleanList(cmd.StringSlice(flag))
+}
+
+// configureAccount applies the settings to one account. Each setting can be
+// given per account with a _<LABEL> suffix.
+func configureAccount(cmd *cli.Command, client *tg.Client, label, sessionPath string, multi, dryRun bool) error {
+	maxPerHour, err := accountInt(cmd, "send-max-per-hour", "TG_SEND_MAX_PER_HOUR", label)
+	if err != nil {
+		return err
+	}
+	sendPolicy := tg.DefaultSendPolicy()
+	sendPolicy.Enabled = accountBool(cmd, "allow-send", "TG_ALLOW_SEND", label)
+	sendPolicy.MaxPerHour = maxPerHour
+	sendPolicy.Allow = accountList(cmd, "send-allow", "TG_SEND_ALLOW", label)
+	client.SetSendPolicy(sendPolicy)
+	if sendPolicy.Enabled {
+		log.Info().Str("account", label).Strs("allow", sendPolicy.Allow).Int("max_per_hour", sendPolicy.MaxPerHour).Msg("Sending enabled")
+	}
+
+	client.SetBotTokens(cmd.StringSlice("bot-tokens"))
+	lookups, err := accountInt(cmd, "phone-lookups-per-day", "TG_PHONE_LOOKUPS_PER_DAY", label)
+	if err != nil {
+		return err
+	}
+	client.SetPhoneLookupsPerDay(lookups)
+
+	// Downloads and exports of each account go to their own folder when
+	// there are several; uploads are shared.
+	base := filepath.Dir(sessionPath)
+	sub := func(dir string) string {
+		if multi {
+			return filepath.Join(dir, label)
+		}
+		return dir
+	}
+	exportDir := cmd.String("export-dir")
+	if exportDir == "" {
+		exportDir = filepath.Join(base, "exports")
+	}
+	client.SetExportDir(sub(exportDir))
+
+	downloadDir := cmd.String("download-dir")
+	if downloadDir == "" {
+		downloadDir = filepath.Join(base, "downloads")
+	}
+	client.SetDownloadDir(sub(downloadDir), int(cmd.Int("download-max-mb")))
+	uploadDir := cmd.String("upload-dir")
+	if uploadDir == "" {
+		uploadDir = filepath.Join(base, "uploads")
+	}
+	client.SetUploadDir(uploadDir, int(cmd.Int("upload-max-mb")))
+	client.SetChatAccess(
+		accountList(cmd, "allowed-chats", "TG_ALLOWED_CHATS", label),
+		accountList(cmd, "blocked-chats", "TG_BLOCKED_CHATS", label),
+	)
+
+	if accountBool(cmd, "events", "TG_EVENTS", label) && !dryRun {
+		feedFile := cmd.String("event-feed-file")
+		if feedFile == "" {
+			name := "incoming_feed.jsonl"
+			if multi {
+				name = "incoming_feed." + label + ".jsonl"
+			}
+			feedFile = filepath.Join(base, name)
+		} else if multi {
+			feedFile = strings.TrimSuffix(feedFile, filepath.Ext(feedFile)) + "." + label + filepath.Ext(feedFile)
+		}
+		client.SetFeedFile(feedFile)
+		client.EnableEvents(int(cmd.Int("event-log-size")))
+		if accountBool(cmd, "event-feed", "TG_EVENT_FEED", label) {
+			if _, err := client.EnableIncomingFeed(tg.EnableFeedArguments{}); err != nil {
+				return fmt.Errorf("incoming feed: %w", err)
+			}
+		}
+		log.Info().Str("account", label).Int("log_size", int(cmd.Int("event-log-size"))).Msg("Events enabled")
+	}
+	return nil
+}
+
+func dryRunCheck(client *tg.Client) error {
+	answer, err := client.GetMe(tg.EmptyArguments{})
+	if err != nil {
+		return fmt.Errorf("get user: %w", err)
+	}
+
+	data, err := json.MarshalIndent(answer, "", "  ")
+	if err != nil {
+		return fmt.Errorf("marshal: %w", err)
+	}
+
+	log.Info().RawJSON("answer", data).Msg("Check GetMe: OK")
+
+	answer, err = client.GetDialogs(tg.DialogsArguments{Offset: "", OnlyUnread: true})
+	if err != nil {
+		return fmt.Errorf("get dialogs: %w", err)
+	}
+
+	log.Info().RawJSON("answer", []byte(answer.Content[0].TextContent.Text)).Msg("Check GetDialogs: OK")
+
+	// Dry run is read-only on purpose: it never sends, drafts or marks messages as read.
+	if name := os.Getenv("TG_TEST_USERNAME"); name != "" {
+		answer, err = client.GetHistory(tg.HistoryArguments{Name: name})
+		if err != nil {
+			return fmt.Errorf("get history(%s): %w", name, err)
+		}
+
+		log.Info().RawJSON("answer", []byte(answer.Content[0].TextContent.Text)).Msg("Check GetHistory: OK")
+	}
 
 	return nil
 }

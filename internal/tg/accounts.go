@@ -9,15 +9,11 @@ import (
 	mcp "github.com/metoro-io/mcp-golang"
 )
 
-// SetAccountLabel names the account this server runs as (TG_ACCOUNT_LABEL).
-func (c *Client) SetAccountLabel(label string) {
-	c.accountLabel = strings.TrimSpace(label)
-}
-
 type AccountInfo struct {
 	Label    string `json:"label"`
-	ID       int64  `json:"id"`
-	Name     string `json:"name"`
+	Default  bool   `json:"default,omitempty"`
+	ID       int64  `json:"id,omitempty"`
+	Name     string `json:"name,omitempty"`
 	Username string `json:"username,omitempty"`
 	Premium  bool   `json:"premium,omitempty"`
 	Status   string `json:"status"`
@@ -28,15 +24,16 @@ type AccountsResponse struct {
 	Note    string        `json:"note"`
 }
 
-const accountsNote = "One server runs one account. To use several accounts, add one server entry per account, each with its own TG_SESSION_PATH and TG_ACCOUNT_LABEL."
-
-// ListAccounts lists the accounts this server runs as (always one).
-func (c *Client) ListAccounts(_ EmptyArguments) (*mcp.ToolResponse, error) {
-	label := c.accountLabel
-	if label == "" {
-		label = "default"
+// Label returns the account label of this client.
+func (c *Client) Label() string {
+	if c.accountLabel == "" {
+		return DefaultAccount
 	}
-	rsp := AccountsResponse{Note: accountsNote}
+	return c.accountLabel
+}
+
+func (c *Client) accountInfo() (AccountInfo, error) {
+	info := AccountInfo{Label: c.Label()}
 	err := c.do(func(ctx context.Context, _ *telegram.Client, api *tg.Client) error {
 		users, err := api.UsersGetUsers(ctx, []tg.InputUserClass{&tg.InputUserSelf{}})
 		if err != nil {
@@ -52,19 +49,22 @@ func (c *Client) ListAccounts(_ EmptyArguments) (*mcp.ToolResponse, error) {
 			if name == "" {
 				name = "Unknown"
 			}
-			rsp.Results = append(rsp.Results, AccountInfo{
-				Label:    label,
-				ID:       self.ID,
-				Name:     name,
-				Username: self.Username,
-				Premium:  self.Premium,
-				Status:   status,
-			})
+			info.ID, info.Name, info.Username, info.Premium, info.Status = self.ID, name, self.Username, self.Premium, status
 		}
 		return nil
 	})
+	return info, err
+}
+
+// ListAccounts lists the account of a single-account server.
+func (c *Client) ListAccounts(_ EmptyArguments) (*mcp.ToolResponse, error) {
+	info, err := c.accountInfo()
 	if err != nil {
 		return nil, err
 	}
-	return jsonResponse(rsp)
+	info.Default = true
+	return jsonResponse(AccountsResponse{
+		Results: []AccountInfo{info},
+		Note:    "Add more accounts with: telegram-mcp auth --account <label> (they share the SQLite session database).",
+	})
 }

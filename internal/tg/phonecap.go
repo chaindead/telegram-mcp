@@ -17,20 +17,21 @@ const (
 type phoneCap struct {
 	mu       sync.Mutex
 	db       *sql.DB
+	account  string
 	perDay   int
 	attempts []time.Time
 	now      func() time.Time
 }
 
-func newPhoneCap(db *sql.DB, perDay int) (*phoneCap, error) {
-	p := &phoneCap{db: db, perDay: perDay, now: time.Now}
+func newPhoneCap(db *sql.DB, account string, perDay int) (*phoneCap, error) {
+	p := &phoneCap{db: db, account: account, perDay: perDay, now: time.Now}
 	if db == nil {
 		return p, nil
 	}
-	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS phone_lookups (at INTEGER NOT NULL)`); err != nil {
-		return nil, fmt.Errorf("create phone_lookups table: %w", err)
+	if err := ensureAccountTables(db); err != nil {
+		return nil, err
 	}
-	rows, err := db.Query(`SELECT at FROM phone_lookups WHERE at >= ?`, p.now().Add(-24*time.Hour).Unix())
+	rows, err := db.Query(`SELECT at FROM phone_lookups WHERE account = ? AND at >= ?`, account, p.now().Add(-24*time.Hour).Unix())
 	if err != nil {
 		return nil, fmt.Errorf("load phone_lookups: %w", err)
 	}
@@ -99,7 +100,7 @@ func (p *phoneCap) takeN(n int) error {
 	for i := 0; i < n; i++ {
 		p.attempts = append(p.attempts, now)
 		if p.db != nil {
-			if _, err := p.db.Exec(`INSERT INTO phone_lookups (at) VALUES (?)`, now.Unix()); err != nil {
+			if _, err := p.db.Exec(`INSERT INTO phone_lookups (account, at) VALUES (?, ?)`, p.account, now.Unix()); err != nil {
 				return fmt.Errorf("refused: the lookup could not be counted: %w", err)
 			}
 		}

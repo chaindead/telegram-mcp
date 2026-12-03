@@ -11,7 +11,7 @@ import (
 
 func TestSendLogLimits(t *testing.T) {
 	now := time.Unix(1_700_000_000, 0)
-	l, _ := newSendLog(nil)
+	l, _ := newSendLog(nil, "")
 	l.now = func() time.Time { return now }
 	p := SendPolicy{Enabled: true, MinInterval: 3 * time.Second, MaxPerHour: 3, MaxSameText: 2}
 
@@ -59,13 +59,13 @@ func TestSendLogPersists(t *testing.T) {
 	}
 	defer s.Close()
 
-	l, err := newSendLog(s.db)
+	l, err := newSendLog(s.db, DefaultAccount)
 	if err != nil {
 		t.Fatal(err)
 	}
 	l.record("user:1", textHash("x"), 10, false)
 
-	reloaded, err := newSendLog(s.db)
+	reloaded, err := newSendLog(s.db, DefaultAccount)
 	if err != nil {
 		t.Fatal(err)
 	}
