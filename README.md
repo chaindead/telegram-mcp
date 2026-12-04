@@ -202,7 +202,7 @@ Telegram's search matches words, not exact phrases. Searching all chats does not
 
 | Tool | What it does |
 |---|---|
-| `tg_send_message` | Send a text message, optionally as a reply, silently, or scheduled with Telegram (`schedule_at`) |
+| `tg_send_message` | Send a text message, optionally as a reply, silently, scheduled with Telegram (`schedule_at`), or formatted (`format: html`) |
 | `tg_forward_messages` | Forward up to 20 messages; `hide_author` sends copies without the "Forwarded from" header |
 | `tg_edit_message` | Change the text of your own message |
 | `tg_pin_message`, `tg_unpin_message` | Pin (silent unless `notify`) or unpin a message |
@@ -214,12 +214,14 @@ Telegram's search matches words, not exact phrases. Searching all chats does not
 | `tg_create_forum_topic` | Create a topic in a forum supergroup |
 | `tg_edit_forum_topic` | Rename a topic, change its icon, or close and reopen it |
 | `tg_enable_forum_topics` | Turn topics on or off in a supergroup you administer |
-| `tg_send_file` | Send a file from the upload folder: jpg and png as photos, video and audio playable, the rest as files; `as_document` keeps photos uncompressed |
-| `tg_send_album` | Send 2 to 10 files as one album |
+| `tg_send_file` | Send a file from the upload folder: jpg and png as photos, video and audio playable, the rest as files; `as_document` keeps photos uncompressed. Caption can be formatted (`format: html`) and the post scheduled (`schedule_at`) |
+| `tg_send_album` | Send 2 to 10 files as one album, with an optional formatted caption and `schedule_at` |
 | `tg_send_voice` | Send an `.ogg` (Opus) file as a voice message |
 | `tg_send_gif` | Send a `.gif` or silent `.mp4` as an animation |
 | `tg_send_sticker` | Send a sticker from an installed set (by emoji or position) or a `.webp` file |
 | `tg_edit_message_media` | Replace the photo or file of your own message |
+
+A channel post with media is `tg_send_file` (or `tg_send_album`) to the channel, with a caption. `format: "html"` accepts Telegram's HTML: `<b>`, `<i>`, `<u>`, `<s>`, `<a href="…">`, `<code>`, `<pre>`, `<blockquote>`, `<tg-spoiler>`; length limits count the visible text. With `schedule_at` the post waits in the channel's Scheduled list, where it can still be edited or cancelled in the app.
 
 Files are taken only from the upload folder (`TG_UPLOAD_DIR`, default `uploads/` next to the session file). Paths that leave it, also through symlinks, are refused, and files or albums over `TG_UPLOAD_MAX_MB` (default 50) are refused before anything is uploaded. Put a file there yourself before asking the assistant to send it.
 

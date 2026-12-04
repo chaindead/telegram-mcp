@@ -199,18 +199,36 @@ func checkCaption(caption string) error {
 }
 
 type MediaSentResponse struct {
-	Sent       bool    `json:"sent"`
-	Chat       string  `json:"chat"`
-	MessageID  int     `json:"message_id,omitempty"`
-	MessageIDs []int   `json:"message_ids,omitempty"`
-	Files      int     `json:"files"`
-	Bytes      int64   `json:"bytes"`
-	Seconds    float64 `json:"upload_seconds"`
+	Sent        bool    `json:"sent"`
+	ScheduledAt string  `json:"scheduled_at,omitempty"`
+	Chat        string  `json:"chat"`
+	MessageID   int     `json:"message_id,omitempty"`
+	MessageIDs  []int   `json:"message_ids,omitempty"`
+	Files       int     `json:"files"`
+	Bytes       int64   `json:"bytes"`
+	Seconds     float64 `json:"upload_seconds"`
 }
 
 // sendMedia uploads one file (after the send checks pass) and sends it.
-func (c *Client) sendMedia(chat, file, kind, caption string, silent bool, replyTo int) (*mcp.ToolResponse, error) {
-	if err := checkCaption(caption); err != nil {
+// mediaPost is what goes with a file: caption, formatting and delivery.
+type mediaPost struct {
+	caption    string
+	format     string
+	silent     bool
+	replyTo    int
+	scheduleAt string
+}
+
+func (c *Client) sendMedia(chat, file, kind string, post mediaPost) (*mcp.ToolResponse, error) {
+	caption, entities, err := c.formatText(post.caption, post.format)
+	if err != nil {
+		return nil, err
+	}
+	if err := checkLength("caption", caption, maxCaptionLength); err != nil {
+		return nil, err
+	}
+	schedule, err := parseSchedule(post.scheduleAt, time.Now())
+	if err != nil {
 		return nil, err
 	}
 	uf, err := c.uploadPath(file)
@@ -224,7 +242,7 @@ func (c *Client) sendMedia(chat, file, kind, caption string, silent bool, replyT
 
 	rsp := MediaSentResponse{Chat: chat, Files: 1, Bytes: uf.size}
 	err = c.do(func(ctx context.Context, _ *telegram.Client, api *tg.Client) error {
-		return c.guardedAction(ctx, api, chat, key, false, func(peer tg.InputPeerClass) (int, error) {
+		return c.guardedAction(ctx, api, chat, key, !schedule.IsZero(), func(peer tg.InputPeerClass) (int, error) {
 			start := time.Now()
 			up, err := newUploader(api).FromPath(ctx, uf.path)
 			if err != nil {
@@ -238,9 +256,15 @@ func (c *Client) sendMedia(chat, file, kind, caption string, silent bool, replyT
 			if err != nil {
 				return 0, err
 			}
-			req := &tg.MessagesSendMediaRequest{Peer: peer, Media: media, Message: caption, RandomID: rid, Silent: silent}
-			if replyTo > 0 {
-				req.SetReplyTo(&tg.InputReplyToMessage{ReplyToMsgID: replyTo})
+			req := &tg.MessagesSendMediaRequest{Peer: peer, Media: media, Message: caption, RandomID: rid, Silent: post.silent}
+			if len(entities) > 0 {
+				req.SetEntities(entities)
+			}
+			if post.replyTo > 0 {
+				req.SetReplyTo(&tg.InputReplyToMessage{ReplyToMsgID: post.replyTo})
+			}
+			if !schedule.IsZero() {
+				req.SetScheduleDate(int(schedule.Unix()))
 			}
 			updates, err := api.MessagesSendMedia(ctx, req)
 			if err != nil {
@@ -249,6 +273,9 @@ func (c *Client) sendMedia(chat, file, kind, caption string, silent bool, replyT
 			rsp.Sent = true
 			rsp.Seconds = time.Since(start).Round(10 * time.Millisecond).Seconds()
 			rsp.MessageID = sentMessageID(updates, rid)
+			if !schedule.IsZero() {
+				rsp.ScheduledAt = schedule.Format(time.DateTime)
+			}
 			return rsp.MessageID, nil
 		})
 	})
@@ -266,6 +293,8 @@ type SendFileArguments struct {
 	AsDocument bool   `json:"as_document,omitempty" jsonschema:"description=Send photos and videos as plain files (no compression)"`
 	Silent     bool   `json:"silent,omitempty" jsonschema:"description=Send without notification sound"`
 	ReplyTo    int    `json:"reply_to,omitempty" jsonschema:"description=Message id to reply to"`
+	Format     string `json:"format,omitempty" jsonschema:"enum=plain,enum=html,description=Caption format: plain (default) or html (<b>\\, <i>\\, <u>\\, <s>\\, <a href>\\, <code>\\, <pre>\\, <blockquote>\\, <tg-spoiler>)"`
+	ScheduleAt string `json:"schedule_at,omitempty" jsonschema:"description=Schedule with Telegram instead of sending now: RFC3339 or 'YYYY-MM-DD HH:MM' in local time"`
 }
 
 func (c *Client) SendFile(args SendFileArguments) (*mcp.ToolResponse, error) {
@@ -273,7 +302,7 @@ func (c *Client) SendFile(args SendFileArguments) (*mcp.ToolResponse, error) {
 	if args.AsDocument {
 		kind = kindDocument
 	}
-	return c.sendMedia(args.Chat, args.File, kind, args.Caption, args.Silent, args.ReplyTo)
+	return c.sendMedia(args.Chat, args.File, kind, mediaPost{caption: args.Caption, format: args.Format, silent: args.Silent, replyTo: args.ReplyTo, scheduleAt: args.ScheduleAt})
 }
 
 // nolint:lll
@@ -285,7 +314,7 @@ type SendVoiceArguments struct {
 }
 
 func (c *Client) SendVoice(args SendVoiceArguments) (*mcp.ToolResponse, error) {
-	return c.sendMedia(args.Chat, args.File, kindVoice, args.Caption, false, args.ReplyTo)
+	return c.sendMedia(args.Chat, args.File, kindVoice, mediaPost{caption: args.Caption, replyTo: args.ReplyTo})
 }
 
 // nolint:lll
@@ -297,7 +326,7 @@ type SendGIFArguments struct {
 }
 
 func (c *Client) SendGIF(args SendGIFArguments) (*mcp.ToolResponse, error) {
-	return c.sendMedia(args.Chat, args.File, kindGIF, args.Caption, false, args.ReplyTo)
+	return c.sendMedia(args.Chat, args.File, kindGIF, mediaPost{caption: args.Caption, replyTo: args.ReplyTo})
 }
 
 // ---- tg_send_sticker ----
@@ -342,7 +371,7 @@ func (c *Client) SendSticker(args SendStickerArguments) (*mcp.ToolResponse, erro
 		return nil, errors.New("give either sticker_set or file")
 	}
 	if args.File != "" {
-		return c.sendMedia(args.Chat, args.File, kindSticker, "", false, args.ReplyTo)
+		return c.sendMedia(args.Chat, args.File, kindSticker, mediaPost{replyTo: args.ReplyTo})
 	}
 
 	rsp := MediaSentResponse{Chat: args.Chat, Files: 1}
@@ -390,10 +419,12 @@ func (c *Client) SendSticker(args SendStickerArguments) (*mcp.ToolResponse, erro
 
 // nolint:lll
 type SendAlbumArguments struct {
-	Chat    string   `json:"chat" jsonschema:"required,description=Chat: name from tg_dialogs\\, @username\\, t.me link\\, marked id or me"`
-	Files   []string `json:"files" jsonschema:"required,description=2 to 10 file names inside the upload folder: photos and videos together\\, or only documents"`
-	Caption string   `json:"caption,omitempty" jsonschema:"description=Caption under the album (up to 1024 characters)"`
-	Silent  bool     `json:"silent,omitempty" jsonschema:"description=Send without notification sound"`
+	Chat       string   `json:"chat" jsonschema:"required,description=Chat: name from tg_dialogs\\, @username\\, t.me link\\, marked id or me"`
+	Files      []string `json:"files" jsonschema:"required,description=2 to 10 file names inside the upload folder: photos and videos together\\, or only documents"`
+	Caption    string   `json:"caption,omitempty" jsonschema:"description=Caption under the album (up to 1024 characters)"`
+	Silent     bool     `json:"silent,omitempty" jsonschema:"description=Send without notification sound"`
+	Format     string   `json:"format,omitempty" jsonschema:"enum=plain,enum=html,description=Caption format: plain (default) or html (<b>\\, <i>\\, <u>\\, <s>\\, <a href>\\, <code>\\, <pre>\\, <blockquote>\\, <tg-spoiler>)"`
+	ScheduleAt string   `json:"schedule_at,omitempty" jsonschema:"description=Schedule with Telegram instead of sending now: RFC3339 or 'YYYY-MM-DD HH:MM' in local time"`
 }
 
 // uploadedToInput converts media returned by messages.uploadMedia into
@@ -416,7 +447,15 @@ func (c *Client) SendAlbum(args SendAlbumArguments) (*mcp.ToolResponse, error) {
 	if len(args.Files) < 2 || len(args.Files) > maxAlbumFiles {
 		return nil, fmt.Errorf("files: give 2 to %d", maxAlbumFiles)
 	}
-	if err := checkCaption(args.Caption); err != nil {
+	caption, entities, err := c.formatText(args.Caption, args.Format)
+	if err != nil {
+		return nil, err
+	}
+	if err := checkLength("caption", caption, maxCaptionLength); err != nil {
+		return nil, err
+	}
+	schedule, err := parseSchedule(args.ScheduleAt, time.Now())
+	if err != nil {
 		return nil, err
 	}
 	files := make([]uploadFile, len(args.Files))
@@ -439,7 +478,7 @@ func (c *Client) SendAlbum(args SendAlbumArguments) (*mcp.ToolResponse, error) {
 	}
 
 	err = c.do(func(ctx context.Context, _ *telegram.Client, api *tg.Client) error {
-		return c.guardedAction(ctx, api, args.Chat, key, false, func(peer tg.InputPeerClass) (int, error) {
+		return c.guardedAction(ctx, api, args.Chat, key, !schedule.IsZero(), func(peer tg.InputPeerClass) (int, error) {
 			start := time.Now()
 			up := newUploader(api)
 			items := make([]tg.InputSingleMedia, len(files))
@@ -466,15 +505,25 @@ func (c *Client) SendAlbum(args SendAlbumArguments) (*mcp.ToolResponse, error) {
 				}
 				items[i] = tg.InputSingleMedia{Media: in, RandomID: rids[i]}
 			}
-			items[0].Message = args.Caption
+			items[0].Message = caption
+			if len(entities) > 0 {
+				items[0].SetEntities(entities)
+			}
 
-			updates, err := api.MessagesSendMultiMedia(ctx, &tg.MessagesSendMultiMediaRequest{Peer: peer, MultiMedia: items, Silent: args.Silent})
+			req := &tg.MessagesSendMultiMediaRequest{Peer: peer, MultiMedia: items, Silent: args.Silent}
+			if !schedule.IsZero() {
+				req.SetScheduleDate(int(schedule.Unix()))
+			}
+			updates, err := api.MessagesSendMultiMedia(ctx, req)
 			if err != nil {
 				return 0, fmt.Errorf("send album: %w", err)
 			}
 			rsp.Sent = true
 			rsp.Seconds = time.Since(start).Round(10 * time.Millisecond).Seconds()
 			rsp.MessageIDs = sentMessageIDs(updates, rids)
+			if !schedule.IsZero() {
+				rsp.ScheduledAt = schedule.Format(time.DateTime)
+			}
 			return rsp.MessageIDs[0], nil
 		})
 	})

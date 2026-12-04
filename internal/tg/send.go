@@ -6,8 +6,8 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/gotd/td/telegram"
 	"github.com/gotd/td/tg"
@@ -22,6 +22,7 @@ type SendArguments struct {
 	Text       string `json:"text" jsonschema:"required,description=Plain text of the message (up to 4096 characters)"`
 	ReplyTo    int    `json:"reply_to,omitempty" jsonschema:"description=Message id (from tg_dialog) to reply to"`
 	Silent     bool   `json:"silent,omitempty" jsonschema:"description=Send without notification sound"`
+	Format     string `json:"format,omitempty" jsonschema:"enum=plain,enum=html,description=Text format: plain (default) or html (<b>\\, <i>\\, <u>\\, <s>\\, <a href>\\, <code>\\, <pre>\\, <blockquote>\\, <tg-spoiler>)"`
 	ScheduleAt string `json:"schedule_at,omitempty" jsonschema:"description=Schedule with Telegram instead of sending now: RFC3339 or 'YYYY-MM-DD HH:MM' in local time. Scheduled messages can be edited or cancelled in the chat's Scheduled list"`
 }
 
@@ -51,11 +52,15 @@ func (c *Client) SendMessage(args SendArguments) (*mcp.ToolResponse, error) {
 	if !p.Enabled {
 		return nil, errors.New("sending is disabled: set TG_ALLOW_SEND=1 (tg_send saves a draft instead)")
 	}
-	if args.Text == "" {
+	text, entities, err := c.formatText(args.Text, args.Format)
+	if err != nil {
+		return nil, err
+	}
+	if strings.TrimSpace(text) == "" {
 		return nil, errors.New("text is empty")
 	}
-	if n := utf8.RuneCountInString(args.Text); n > maxMessageLength {
-		return nil, fmt.Errorf("text is %d characters; Telegram allows %d", n, maxMessageLength)
+	if err := checkLength("text", text, maxMessageLength); err != nil {
+		return nil, err
 	}
 
 	schedule, err := parseSchedule(args.ScheduleAt, time.Now())
@@ -72,9 +77,12 @@ func (c *Client) SendMessage(args SendArguments) (*mcp.ToolResponse, error) {
 			}
 			req := &tg.MessagesSendMessageRequest{
 				Peer:     peer,
-				Message:  args.Text,
+				Message:  text,
 				RandomID: rid,
 				Silent:   args.Silent,
+			}
+			if len(entities) > 0 {
+				req.SetEntities(entities)
 			}
 			if args.ReplyTo > 0 {
 				req.SetReplyTo(&tg.InputReplyToMessage{ReplyToMsgID: args.ReplyTo})
