@@ -9,6 +9,7 @@ import (
 
 	"github.com/gotd/td/telegram"
 	"github.com/gotd/td/tg"
+	"github.com/gotd/td/tgerr"
 	mcp "github.com/metoro-io/mcp-golang"
 )
 
@@ -117,7 +118,14 @@ func (c *Client) ListInviteLinks(args ListInviteLinksArguments) (*mcp.ToolRespon
 func (c *Client) chatRefOf(peer tg.InputPeerClass) ChatRef {
 	kind, id := inputPeerKindID(peer)
 	name, title := c.describeInputPeer(peer)
-	return ChatRef{ChatID: markedID(kind, id), Name: name, Title: title}
+	ref := ChatRef{ChatID: markedID(kind, id), Name: name, Title: title}
+	switch kind {
+	case PeerKindUser:
+		ref.Type = "user"
+	case PeerKindChat:
+		ref.Type = "group"
+	} // a cached channel does not say whether it is a supergroup
+	return ref
 }
 
 // ---- tg_edit_invite_link ----
@@ -167,9 +175,15 @@ func (c *Client) EditInviteLink(args EditInviteLinkArguments) (*mcp.ToolResponse
 	if !changed {
 		return nil, errors.New("nothing to change: set title, expire_in, usage_limit or request_needed")
 	}
+	if args.RequestNeeded != nil && *args.RequestNeeded && args.UsageLimit != nil && *args.UsageLimit > 0 {
+		return nil, errors.New("a link that needs approval cannot have a usage limit")
+	}
 	return c.inviteChange(args.Chat, "edit link", func(ctx context.Context, api *tg.Client, peer tg.InputPeerClass, e func([]tg.UserClass) *entities) (*InviteLinkInfo, error) {
 		req.Peer = peer
 		res, err := api.MessagesEditExportedChatInvite(ctx, req)
+		if tgerr.Is(err, "USAGE_LIMIT_INVALID") {
+			return nil, errors.New("this link needs approval, so it cannot have a usage limit: set request_needed false, or usage_limit 0")
+		}
 		if err != nil {
 			return nil, err
 		}

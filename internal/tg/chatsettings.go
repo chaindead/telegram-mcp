@@ -9,6 +9,7 @@ import (
 
 	"github.com/gotd/td/telegram"
 	"github.com/gotd/td/tg"
+	"github.com/gotd/td/tgerr"
 	mcp "github.com/metoro-io/mcp-golang"
 )
 
@@ -192,7 +193,12 @@ func (c *Client) EditChatSettings(args ChatSettingsArguments) (*mcp.ToolResponse
 	if err != nil {
 		return nil, err
 	}
-	return c.applyChatSettings(args.Chat, settings, func(err error) string { return err.Error() })
+	return c.applyChatSettings(args.Chat, settings, func(err error) string {
+		if tgerr.Is(err, "CHAT_ID_INVALID") {
+			return "only for supergroups, not channels"
+		}
+		return err.Error()
+	})
 }
 
 // applyChatSettings runs each setting on a group or channel and reports

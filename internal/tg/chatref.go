@@ -17,7 +17,7 @@ type ChatRef struct {
 	ChatID   int64  `json:"chat_id"`
 	Name     string `json:"name"`
 	Title    string `json:"title"`
-	Type     string `json:"type"`
+	Type     string `json:"type,omitempty"`
 	Username string `json:"username,omitempty"`
 }
 

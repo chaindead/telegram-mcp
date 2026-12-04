@@ -56,6 +56,10 @@ func TestEditInviteLinkValidation(t *testing.T) {
 	if _, err := c.EditInviteLink(EditInviteLinkArguments{Chat: "chn[3:33]", Link: "x"}); err == nil || !strings.Contains(err.Error(), "nothing to change") {
 		t.Fatalf("empty edit: %v", err)
 	}
+	ten, yes := 10, true
+	if _, err := c.EditInviteLink(EditInviteLinkArguments{Chat: "chn[3:33]", Link: "x", UsageLimit: &ten, RequestNeeded: &yes}); err == nil || !strings.Contains(err.Error(), "approval") {
+		t.Fatalf("limit with approval: %v", err)
+	}
 	limit := 0
 	req := &tg.MessagesEditExportedChatInviteRequest{Peer: &tg.InputPeerChannel{ChannelID: 3, AccessHash: 33}, Link: "https://t.me/+abc"}
 	req.SetExpireDate(0)
