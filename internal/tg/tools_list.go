@@ -148,6 +148,8 @@ func (c *Client) Tools() []Tool {
 		NewTool(c, "tg_demote_admin", "Take all admin rights from a member", TierDestructive, c.DemoteAdmin),
 		NewTool(c, "tg_ban_user", "Ban a member from a supergroup or channel (forever, or for a while); they are removed and cannot rejoin", TierDestructive, c.BanUser),
 		NewTool(c, "tg_unban_user", "Lift a ban so the user can join again (they are not added back)", TierDestructive, c.UnbanUser),
+		NewTool(c, "tg_restrict_user", "Limit what one member of a supergroup may do (no media, no messages, ...), for a while or until lifted; an empty deny lifts it. They stay in the group", TierDestructive, c.RestrictUser),
+		NewTool(c, "tg_delete_member_messages", "Delete every message one member wrote in a supergroup, for everyone. Cannot be undone", TierDestructive, c.DeleteMemberMessages),
 		NewTool(c, "tg_remove_user", "Remove a member from a group without a lasting ban", TierDestructive, c.RemoveUser),
 		NewTool(c, "tg_set_default_chat_permissions", "Set what all members of a group may not do (replaces the current list)", TierDestructive, c.SetDefaultChatPermissions),
 		NewTool(c, "tg_toggle_slow_mode", "Set slow mode in a supergroup (0 turns it off)", TierDestructive, c.ToggleSlowMode),
