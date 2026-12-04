@@ -519,7 +519,7 @@ export TG_API_HASH=<your-api-hash>
 telegram-mcp auth --qr
 ```
 
-A QR code is printed in the terminal (and saved as `login-qr.png` next to the session). In Telegram on your phone open **Settings → Devices → Link Desktop Device** and scan it. A new code appears if it expires. If your account has a 2FA password, the terminal asks for it with hidden input.
+A QR code is printed in the terminal (and saved as `login-qr.png` next to the session). In Telegram on your phone open **Settings → Devices → Link Desktop Device** and scan it. A new code appears if it expires. If your account has a 2FA password, the terminal asks for it with hidden input and gives three tries.
 
 **Phone code:**
 
@@ -527,7 +527,7 @@ A QR code is printed in the terminal (and saved as `login-qr.png` next to the se
 telegram-mcp auth --phone <your-phone-number>
 ```
 
-Enter the code Telegram sends you. Add `--password <2fa-password>` if you use 2FA.
+Enter the code Telegram sends you (in the Telegram app on another device, or by SMS). If the account has a 2FA password, the terminal then asks for it with hidden input and gives three tries. `--password <2fa-password>` also works, but leaves the password in your shell history.
 
 Add `--new` to either command to replace an existing session. With a SQLite database, `--new` removes only that account's session and data; other accounts stay.
 

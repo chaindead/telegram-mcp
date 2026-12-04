@@ -12,7 +12,6 @@ import (
 	"github.com/gotd/td/tg"
 	"github.com/gotd/td/tgerr"
 	"github.com/rs/zerolog/log"
-	"golang.org/x/term"
 	"rsc.io/qr"
 )
 
@@ -66,16 +65,7 @@ func AuthQR(appID int64, appHash string, sessionPath, account string, password s
 				return showQR(token, pngPath)
 			})
 			if tgerr.Is(err, "SESSION_PASSWORD_NEEDED") {
-				if password == "" {
-					fmt.Print("🔐 2FA password (hidden): ")
-					pw, rerr := term.ReadPassword(int(os.Stdin.Fd()))
-					fmt.Println()
-					if rerr != nil {
-						return fmt.Errorf("read password: %w", rerr)
-					}
-					password = strings.TrimSpace(string(pw))
-				}
-				_, err = client.Auth().Password(ctx, password)
+				err = checkPassword(ctx, client, password)
 			}
 			if err != nil {
 				return fmt.Errorf("qr auth: %w", err)
