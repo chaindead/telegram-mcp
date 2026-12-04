@@ -136,6 +136,7 @@ func (c *Client) Tools() []Tool {
 		NewTool(c, "tg_create_group", "Create a supergroup (or a basic group with basic_group=true), optionally adding users right away; added users are not asked", TierDestructive, c.CreateGroup),
 		NewTool(c, "tg_create_channel", "Create a broadcast channel (private until it gets a public username)", TierDestructive, c.CreateChannel),
 		NewTool(c, "tg_leave_chat", "Leave a group or channel. Members may see that you left", TierDestructive, c.LeaveChat),
+		NewTool(c, "tg_delete_chat", "Delete a group or channel you own for every member, with all its messages. Needs the exact title in confirm_title. Cannot be undone", TierDestructive, c.DeleteChat),
 		NewTool(c, "tg_upgrade_group_to_supergroup", "Turn a basic group into a supergroup; the group gets a new chat_id. Cannot be undone", TierDestructive, c.UpgradeGroup),
 		NewTool(c, "tg_edit_chat_title", "Rename a group or channel you administer. Members see the change", TierDestructive, c.EditChatTitle),
 		NewTool(c, "tg_edit_chat_about", "Change the description of a group or channel you administer", TierDestructive, c.EditChatAbout),

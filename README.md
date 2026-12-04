@@ -236,6 +236,7 @@ These tools exist only when sending is enabled. Everything in this table except 
 | `tg_create_group` | Create a supergroup (optionally with topics) or a basic group, optionally adding users; added users are not asked |
 | `tg_create_channel` | Create a broadcast channel |
 | `tg_leave_chat` | Leave a group or channel |
+| `tg_delete_chat` | Delete a group or channel you own for every member; needs the exact title typed again in `confirm_title` |
 | `tg_upgrade_group_to_supergroup` | Turn a basic group into a supergroup (it gets a new `chat_id`) |
 | `tg_edit_chat_title`, `tg_edit_chat_about` | Rename a group or channel, or change its description |
 | `tg_edit_chat_photo`, `tg_delete_chat_photo` | Set a group or channel photo from the upload folder, or remove it |
@@ -243,6 +244,8 @@ These tools exist only when sending is enabled. Everything in this table except 
 | `tg_invite_to_group` | Add up to 20 users to a group or channel (they are not asked) |
 | `tg_promote_admin`, `tg_edit_admin_rights`, `tg_demote_admin` | Make a member admin, change their rights, or take them away. Default rights never include adding admins |
 | `tg_ban_user`, `tg_unban_user` | Ban a member from a supergroup or channel (forever or for a while), or lift the ban |
+| `tg_restrict_user` | Limit what one member may do (no media, no messages, ...) for a while or until lifted; they stay in the group |
+| `tg_delete_member_messages` | Delete every message one member wrote in a supergroup, for everyone |
 | `tg_remove_user` | Remove a member without a lasting ban |
 | `tg_set_default_chat_permissions` | Set what members may not do (send media, polls, pin, invite...) |
 | `tg_toggle_slow_mode` | Slow mode in a supergroup: off, 10 s up to 1 h |
