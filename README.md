@@ -686,6 +686,8 @@ go vet ./...
 go test ./...
 ```
 
+The code is split into modules (chats, messaging, contacts, media...) on a shared kernel; modules talk over an event bus. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 Unit tests do not contact Telegram. To check a session against the live API read-only, run `telegram-mcp --dry`; set `TG_TEST_USERNAME` to also read one dialog.
 
 ## License
