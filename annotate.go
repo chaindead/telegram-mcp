@@ -6,7 +6,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/chaindead/telegram-mcp/internal/tg"
+	"github.com/chaindead/telegram-mcp/internal/kernel"
 	"github.com/metoro-io/mcp-golang/transport"
 )
 
@@ -15,14 +15,14 @@ import (
 // the annotations to every tools/list answer on its way out.
 
 // toolAnnotations returns the MCP annotations of a tool of the given tier.
-func toolAnnotations(name string, tier tg.Tier) map[string]any {
+func toolAnnotations(name string, tier kernel.Tier) map[string]any {
 	a := map[string]any{
 		"title":         toolTitle(name),
-		"readOnlyHint":  tier == tg.TierRead,
+		"readOnlyHint":  tier == kernel.TierRead,
 		"openWorldHint": true, // every tool talks to Telegram or writes for it
 	}
-	if tier != tg.TierRead {
-		a["destructiveHint"] = tier == tg.TierDestructive
+	if tier != kernel.TierRead {
+		a["destructiveHint"] = tier == kernel.TierDestructive
 	}
 	return a
 }
@@ -44,7 +44,7 @@ type annotatingTransport struct {
 	pending map[transport.RequestId]bool
 }
 
-func newAnnotatingTransport(inner transport.Transport, tools []tg.Tool) *annotatingTransport {
+func newAnnotatingTransport(inner transport.Transport, tools []kernel.Tool) *annotatingTransport {
 	ann := make(map[string]map[string]any, len(tools))
 	for _, t := range tools {
 		ann[t.Name] = toolAnnotations(t.Name, t.Tier)

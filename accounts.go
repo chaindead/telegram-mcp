@@ -7,19 +7,19 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/chaindead/telegram-mcp/internal/tg"
+	"github.com/chaindead/telegram-mcp/internal/kernel"
 	"github.com/urfave/cli/v3"
 )
 
 func openAccountsDB(cmd *cli.Command) (*sql.DB, error) {
 	path := cmd.Root().String("session")
-	if !tg.IsSQLitePath(path) {
+	if !kernel.IsSQLitePath(path) {
 		return nil, fmt.Errorf("accounts live in a SQLite session database: set TG_SESSION_PATH to a .db file (now %s)", path)
 	}
 	if _, err := os.Stat(path); err != nil {
 		return nil, fmt.Errorf("session database not found (%s): log in first with auth", path)
 	}
-	return tg.OpenSQLiteDB(path)
+	return kernel.OpenSQLiteDB(path)
 }
 
 func accountsList(_ context.Context, cmd *cli.Command) error {
@@ -28,7 +28,7 @@ func accountsList(_ context.Context, cmd *cli.Command) error {
 		return err
 	}
 	defer db.Close()
-	labels, err := tg.AccountLabels(db)
+	labels, err := kernel.AccountLabels(db)
 	if err != nil {
 		return err
 	}
@@ -50,7 +50,7 @@ func accountsRename(_ context.Context, cmd *cli.Command) error {
 		return err
 	}
 	defer db.Close()
-	if err := tg.RenameAccount(db, cmd.Args().Get(0), cmd.Args().Get(1)); err != nil {
+	if err := kernel.RenameAccount(db, cmd.Args().Get(0), cmd.Args().Get(1)); err != nil {
 		return err
 	}
 	fmt.Printf("Renamed %s to %s\n", cmd.Args().Get(0), cmd.Args().Get(1))
@@ -70,7 +70,7 @@ func accountsRemove(_ context.Context, cmd *cli.Command) error {
 		return err
 	}
 	defer db.Close()
-	labels, err := tg.AccountLabels(db)
+	labels, err := kernel.AccountLabels(db)
 	if err != nil {
 		return err
 	}
@@ -81,7 +81,7 @@ func accountsRemove(_ context.Context, cmd *cli.Command) error {
 	if !found {
 		return fmt.Errorf("no account %q", label)
 	}
-	if err := tg.DeleteAccountData(db, label); err != nil {
+	if err := kernel.DeleteAccountData(db, label); err != nil {
 		return err
 	}
 	fmt.Printf("Removed %s from this database. The login still shows in Telegram under Settings > Devices until you end it there.\n", label)

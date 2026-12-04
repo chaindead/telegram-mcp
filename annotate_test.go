@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/chaindead/telegram-mcp/internal/tg"
+	"github.com/chaindead/telegram-mcp/internal/kernel"
 	"github.com/metoro-io/mcp-golang/transport"
 )
 
@@ -33,10 +33,10 @@ func response(id int64, result string) *transport.BaseJsonRpcMessage {
 
 func TestAnnotatingTransport(t *testing.T) {
 	inner := &fakeTransport{}
-	at := newAnnotatingTransport(inner, []tg.Tool{
-		{Name: "tg_me", Tier: tg.TierRead},
-		{Name: "tg_send_message", Tier: tg.TierWrite},
-		{Name: "tg_delete_message", Tier: tg.TierDestructive},
+	at := newAnnotatingTransport(inner, []kernel.Tool{
+		{Name: "tg_me", Tier: kernel.TierRead},
+		{Name: "tg_send_message", Tier: kernel.TierWrite},
+		{Name: "tg_delete_message", Tier: kernel.TierDestructive},
 	})
 	at.SetMessageHandler(func(context.Context, *transport.BaseJsonRpcMessage) {})
 	inner.handler(context.Background(), &transport.BaseJsonRpcMessage{

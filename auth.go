@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/chaindead/telegram-mcp/internal/tg"
+	accountmod "github.com/chaindead/telegram-mcp/internal/modules/account"
 
 	"github.com/rs/zerolog/log"
 	"github.com/urfave/cli/v3"
@@ -30,11 +30,11 @@ func authCommand(_ context.Context, cmd *cli.Command) error {
 	var err error
 	switch {
 	case cmd.Bool("qr"):
-		err = tg.AuthQR(appID, apiHash, sessionPath, account, pass, newSession)
+		err = accountmod.AuthQR(appID, apiHash, sessionPath, account, pass, newSession)
 	case phone == "":
 		return fmt.Errorf("either --phone or --qr is required")
 	default:
-		err = tg.Auth(phone, appID, apiHash, sessionPath, account, pass, newSession)
+		err = accountmod.Auth(phone, appID, apiHash, sessionPath, account, pass, newSession)
 	}
 	if err != nil {
 		log.Fatal().Err(err).Msg("Failed to authenticate with Telegram")

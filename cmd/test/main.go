@@ -6,7 +6,7 @@ import (
 	"os/signal"
 	"strconv"
 
-	"github.com/chaindead/telegram-mcp/internal/tg"
+	"github.com/chaindead/telegram-mcp/internal/kernel"
 	"github.com/pkg/errors"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
@@ -38,7 +38,7 @@ func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer cancel()
 
-	client := tg.New(appID, apiHash, sessionPath).T()
+	client := kernel.New(appID, apiHash, sessionPath).T()
 
 	if err := client.Run(ctx, func(ctx context.Context) error {
 		self, err := client.Self(ctx)

@@ -9,7 +9,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/chaindead/telegram-mcp/internal/tg"
+	"github.com/chaindead/telegram-mcp/internal/app"
+	"github.com/chaindead/telegram-mcp/internal/kernel"
+	"github.com/chaindead/telegram-mcp/internal/modules/chats"
+	"github.com/chaindead/telegram-mcp/internal/modules/messaging"
+	"github.com/chaindead/telegram-mcp/internal/modules/realtime"
 	"github.com/invopop/jsonschema"
 
 	mcp "github.com/metoro-io/mcp-golang"
@@ -33,18 +37,18 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 		return fmt.Errorf("session file not found(%s): %w", sessionPath, err)
 	}
 
-	labels, clients, err := openAccounts(cmd, int(appID), appHash, sessionPath)
+	labels, accounts, err := openAccounts(cmd, int(appID), appHash, sessionPath)
 	if err != nil {
 		return err
 	}
 	defer func() {
-		for _, c := range clients {
-			c.Close()
+		for _, a := range accounts {
+			a.Close()
 		}
 	}()
 
 	defaultAccount := strings.ToLower(strings.TrimSpace(cmd.String("account")))
-	if clients[defaultAccount] == nil {
+	if accounts[defaultAccount] == nil {
 		if len(labels) > 1 {
 			return fmt.Errorf("TG_ACCOUNT %q is not one of the accounts %s", defaultAccount, strings.Join(labels, ", "))
 		}
@@ -52,23 +56,23 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	for _, label := range labels {
-		if err := configureAccount(cmd, clients[label], label, sessionPath, len(labels) > 1, dryRun); err != nil {
+		if err := configureAccount(cmd, accounts[label], label, sessionPath, len(labels) > 1, dryRun); err != nil {
 			return fmt.Errorf("account %s: %w", label, err)
 		}
 	}
 
 	if dryRun {
-		return dryRunCheck(clients[defaultAccount])
+		return dryRunCheck(accounts[defaultAccount])
 	}
 
-	exposure, err := tg.ParseExposure(cmd.String("exposed-tools"))
+	exposure, err := kernel.ParseExposure(cmd.String("exposed-tools"))
 	if err != nil {
 		return err
 	}
 
-	all := clients[defaultAccount].Tools()
+	all := accounts[defaultAccount].Tools()
 	if len(labels) > 1 {
-		if all, err = tg.MultiAccountTools(labels, clients, defaultAccount); err != nil {
+		if all, err = app.MultiAccountTools(labels, accounts, defaultAccount); err != nil {
 			return err
 		}
 	}
@@ -94,7 +98,7 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 
 	for _, label := range labels {
 		if accountBool(cmd, "events", "TG_EVENTS", label) {
-			go clients[label].KeepConnected(ctx)
+			go accounts[label].Realtime.KeepConnected(ctx)
 		}
 	}
 
@@ -105,16 +109,20 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 
 // openAccounts opens every account of a SQLite session database (or the one
 // account of a JSON session file).
-func openAccounts(cmd *cli.Command, appID int, appHash, sessionPath string) ([]string, map[string]*tg.Client, error) {
-	if !tg.IsSQLitePath(sessionPath) {
-		return []string{tg.DefaultAccount}, map[string]*tg.Client{tg.DefaultAccount: tg.New(appID, appHash, sessionPath)}, nil
+func openAccounts(cmd *cli.Command, appID int, appHash, sessionPath string) ([]string, map[string]*app.Account, error) {
+	if !kernel.IsSQLitePath(sessionPath) {
+		a, err := app.Open(appID, appHash, sessionPath)
+		if err != nil {
+			return nil, nil, err
+		}
+		return []string{kernel.DefaultAccount}, map[string]*app.Account{kernel.DefaultAccount: a}, nil
 	}
 
-	db, err := tg.OpenSQLiteDB(sessionPath)
+	db, err := kernel.OpenSQLiteDB(sessionPath)
 	if err != nil {
 		return nil, nil, err
 	}
-	stored, err := tg.AccountLabels(db)
+	stored, err := kernel.AccountLabels(db)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -137,11 +145,15 @@ func openAccounts(cmd *cli.Command, appID int, appHash, sessionPath string) ([]s
 		return nil, nil, fmt.Errorf("no accounts in %s: log in with telegram-mcp auth --account <label>", sessionPath)
 	}
 
-	clients := map[string]*tg.Client{}
+	accounts := map[string]*app.Account{}
 	for _, l := range labels {
-		clients[l] = tg.NewAccount(appID, appHash, db, l)
+		a, err := app.OpenAccount(appID, appHash, db, l)
+		if err != nil {
+			return nil, nil, fmt.Errorf("account %s: %w", l, err)
+		}
+		accounts[l] = a
 	}
-	return labels, clients, nil
+	return labels, accounts, nil
 }
 
 // accountEnv returns the per-account value of a setting: NAME_<LABEL>
@@ -179,26 +191,26 @@ func accountList(cmd *cli.Command, flag, env, label string) []string {
 
 // configureAccount applies the settings to one account. Each setting can be
 // given per account with a _<LABEL> suffix.
-func configureAccount(cmd *cli.Command, client *tg.Client, label, sessionPath string, multi, dryRun bool) error {
+func configureAccount(cmd *cli.Command, acc *app.Account, label, sessionPath string, multi, dryRun bool) error {
 	maxPerHour, err := accountInt(cmd, "send-max-per-hour", "TG_SEND_MAX_PER_HOUR", label)
 	if err != nil {
 		return err
 	}
-	sendPolicy := tg.DefaultSendPolicy()
+	sendPolicy := kernel.DefaultSendPolicy()
 	sendPolicy.Enabled = accountBool(cmd, "allow-send", "TG_ALLOW_SEND", label)
 	sendPolicy.MaxPerHour = maxPerHour
 	sendPolicy.Allow = accountList(cmd, "send-allow", "TG_SEND_ALLOW", label)
-	client.SetSendPolicy(sendPolicy)
+	acc.Kernel.SetSendPolicy(sendPolicy)
 	if sendPolicy.Enabled {
 		log.Info().Str("account", label).Strs("allow", sendPolicy.Allow).Int("max_per_hour", sendPolicy.MaxPerHour).Msg("Sending enabled")
 	}
 
-	client.SetBotTokens(cmd.StringSlice("bot-tokens"))
+	acc.Bots.SetBotTokens(cmd.StringSlice("bot-tokens"))
 	lookups, err := accountInt(cmd, "phone-lookups-per-day", "TG_PHONE_LOOKUPS_PER_DAY", label)
 	if err != nil {
 		return err
 	}
-	client.SetPhoneLookupsPerDay(lookups)
+	acc.Contacts.SetPhoneLookupsPerDay(lookups)
 
 	// Downloads and exports of each account go to their own folder when
 	// there are several; uploads are shared.
@@ -213,19 +225,19 @@ func configureAccount(cmd *cli.Command, client *tg.Client, label, sessionPath st
 	if exportDir == "" {
 		exportDir = filepath.Join(base, "exports")
 	}
-	client.SetExportDir(sub(exportDir))
+	acc.Kernel.SetExportDir(sub(exportDir))
 
 	downloadDir := cmd.String("download-dir")
 	if downloadDir == "" {
 		downloadDir = filepath.Join(base, "downloads")
 	}
-	client.SetDownloadDir(sub(downloadDir), int(cmd.Int("download-max-mb")))
+	acc.Media.SetDownloadDir(sub(downloadDir), int(cmd.Int("download-max-mb")))
 	uploadDir := cmd.String("upload-dir")
 	if uploadDir == "" {
 		uploadDir = filepath.Join(base, "uploads")
 	}
-	client.SetUploadDir(uploadDir, int(cmd.Int("upload-max-mb")))
-	client.SetChatAccess(
+	acc.Kernel.SetUploadDir(uploadDir, int(cmd.Int("upload-max-mb")))
+	acc.Kernel.SetChatAccess(
 		accountList(cmd, "allowed-chats", "TG_ALLOWED_CHATS", label),
 		accountList(cmd, "blocked-chats", "TG_BLOCKED_CHATS", label),
 	)
@@ -241,10 +253,10 @@ func configureAccount(cmd *cli.Command, client *tg.Client, label, sessionPath st
 		} else if multi {
 			feedFile = strings.TrimSuffix(feedFile, filepath.Ext(feedFile)) + "." + label + filepath.Ext(feedFile)
 		}
-		client.SetFeedFile(feedFile)
-		client.EnableEvents(int(cmd.Int("event-log-size")))
+		acc.Realtime.SetFeedFile(feedFile)
+		acc.Realtime.EnableEvents(int(cmd.Int("event-log-size")))
 		if accountBool(cmd, "event-feed", "TG_EVENT_FEED", label) {
-			if _, err := client.EnableIncomingFeed(tg.EnableFeedArguments{}); err != nil {
+			if _, err := acc.Realtime.EnableIncomingFeed(realtime.EnableFeedArguments{}); err != nil {
 				return fmt.Errorf("incoming feed: %w", err)
 			}
 		}
@@ -253,8 +265,8 @@ func configureAccount(cmd *cli.Command, client *tg.Client, label, sessionPath st
 	return nil
 }
 
-func dryRunCheck(client *tg.Client) error {
-	answer, err := client.GetMe(tg.EmptyArguments{})
+func dryRunCheck(acc *app.Account) error {
+	answer, err := acc.Account.GetMe(kernel.EmptyArguments{})
 	if err != nil {
 		return fmt.Errorf("get user: %w", err)
 	}
@@ -266,7 +278,7 @@ func dryRunCheck(client *tg.Client) error {
 
 	log.Info().RawJSON("answer", data).Msg("Check GetMe: OK")
 
-	answer, err = client.GetDialogs(tg.DialogsArguments{Offset: "", OnlyUnread: true})
+	answer, err = acc.Chats.GetDialogs(chats.DialogsArguments{Offset: "", OnlyUnread: true})
 	if err != nil {
 		return fmt.Errorf("get dialogs: %w", err)
 	}
@@ -275,7 +287,7 @@ func dryRunCheck(client *tg.Client) error {
 
 	// Dry run is read-only on purpose: it never sends, drafts or marks messages as read.
 	if name := os.Getenv("TG_TEST_USERNAME"); name != "" {
-		answer, err = client.GetHistory(tg.HistoryArguments{Name: name})
+		answer, err = acc.Messaging.GetHistory(messaging.HistoryArguments{Name: name})
 		if err != nil {
 			return fmt.Errorf("get history(%s): %w", name, err)
 		}
