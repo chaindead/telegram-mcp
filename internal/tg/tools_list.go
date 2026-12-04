@@ -157,6 +157,7 @@ func (c *Client) Tools() []Tool {
 		NewTool(c, "tg_edit_chat_settings", "Change settings of a group or channel you administer, several at once: author signatures, protected content (no forwarding/saving), join to send, join approval, history for new members, hidden member list, anti-spam, auto-delete timer, allowed reactions. Reports each setting", TierDestructive, c.EditChatSettings),
 		NewTool(c, "tg_set_chat_username", "Set or remove the public @username of a supergroup or channel you own (removing makes it private)", TierDestructive, c.SetChatUsername),
 		NewTool(c, "tg_set_discussion_group", "Link a supergroup to a channel for comments, or unlink it", TierDestructive, c.SetDiscussionGroup),
+		NewTool(c, "tg_edit_chat_appearance", "Change how a group or channel looks: name color and background emoji, channel profile color, group sticker set, channel emoji status, chat theme. Several at once, each reported; most need boosts", TierDestructive, c.EditChatAppearance),
 		NewTool(c, "tg_export_chat_invite", "Create a new invite link for a group or channel you administer (optionally expiring, limited or needing approval). Anyone with the link can join", TierDestructive, c.ExportChatInvite),
 		NewTool(c, "tg_edit_invite_link", "Change an invite link: label, expiry, join limit, or whether joins need approval", TierDestructive, c.EditInviteLink),
 		NewTool(c, "tg_revoke_invite_link", "Stop an invite link from working. Revoking the primary link creates a new primary link", TierDestructive, c.RevokeInviteLink),

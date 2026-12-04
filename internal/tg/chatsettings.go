@@ -192,9 +192,15 @@ func (c *Client) EditChatSettings(args ChatSettingsArguments) (*mcp.ToolResponse
 	if err != nil {
 		return nil, err
 	}
+	return c.applyChatSettings(args.Chat, settings, func(err error) string { return err.Error() })
+}
+
+// applyChatSettings runs each setting on a group or channel and reports
+// each result: one failing setting does not stop the others.
+func (c *Client) applyChatSettings(chat string, settings []chatSetting, explain func(error) string) (*mcp.ToolResponse, error) {
 	rsp := ChatSettingsResponse{Results: []SettingResult{}}
-	err = c.do(func(ctx context.Context, _ *telegram.Client, api *tg.Client) error {
-		peer, err := c.resolveTarget(ctx, api, args.Chat, TierDestructive)
+	err := c.do(func(ctx context.Context, _ *telegram.Client, api *tg.Client) error {
+		peer, err := c.resolveTarget(ctx, api, chat, TierDestructive)
 		if err != nil {
 			return err
 		}
@@ -212,7 +218,7 @@ func (c *Client) EditChatSettings(args ChatSettingsArguments) (*mcp.ToolResponse
 			case isNotModified(err):
 				r.Done, r.Note = true, "already like that"
 			default:
-				r.Error = err.Error()
+				r.Error = explain(err)
 			}
 			rsp.Results = append(rsp.Results, r)
 		}

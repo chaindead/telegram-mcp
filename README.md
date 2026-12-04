@@ -252,6 +252,7 @@ These tools exist only when sending is enabled. Everything in this table except 
 | `tg_edit_chat_settings` | Several settings at once, each reported: author signatures, protected content (no forwarding or saving), join to send, join approval, history for new members, hidden member list, anti-spam, auto-delete timer, allowed reactions |
 | `tg_set_chat_username` | Set or remove the public @username of a supergroup or channel (removing makes it private) |
 | `tg_set_discussion_group` | Link a supergroup to a channel for comments, or unlink it |
+| `tg_edit_chat_appearance` | Name color and background emoji, channel profile color, group sticker set, channel emoji status, chat theme (most need boosts) |
 | `tg_export_chat_invite` | Create a new invite link (optionally expiring, limited to N people, or needing approval) |
 | `tg_edit_invite_link` | Change a link's label, expiry, join limit, or whether joins need approval |
 | `tg_revoke_invite_link` | Stop a link from working (revoking the primary link creates a new one) |
