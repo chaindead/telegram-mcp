@@ -64,6 +64,9 @@ This is a fork of [chaindead/telegram-mcp](https://github.com/chaindead/telegram
 | `tg_archive_chat`, `tg_unarchive_chat` | Move a chat into or out of the Archive |
 | `tg_mark_topic_as_read` | Mark a forum topic as read |
 | `tg_check_chat_invite` | Preview an invite link without joining: title, type, members, whether you are already in |
+| `tg_list_invite_links` | Invite links of a group or channel you administer: label, uses, limit, expiry, pending requests |
+| `tg_get_invite_link_members` | Who joined through one invite link, and who approved them |
+| `tg_list_join_requests` | Pending requests to join a group or channel you administer |
 | `tg_subscribe_public_channel` | Join a public channel or supergroup by `@username`; invite links are refused, at most 5 joins per hour |
 
 `chat_id` values are marked ids (Bot API style): `-100…` for channels and supergroups, `-…` for basic groups, the plain id for users. Every tool accepts them back.
@@ -244,6 +247,10 @@ These tools exist only when sending is enabled. Everything in this table except 
 | `tg_set_default_chat_permissions` | Set what members may not do (send media, polls, pin, invite...) |
 | `tg_toggle_slow_mode` | Slow mode in a supergroup: off, 10 s up to 1 h |
 | `tg_export_chat_invite` | Create a new invite link (optionally expiring, limited to N people, or needing approval) |
+| `tg_edit_invite_link` | Change a link's label, expiry, join limit, or whether joins need approval |
+| `tg_revoke_invite_link` | Stop a link from working (revoking the primary link creates a new one) |
+| `tg_delete_invite_link` | Remove a revoked link from the list |
+| `tg_approve_join_request` / `tg_decline_join_request` | Let in or turn down one person, or every pending request (optionally only from one link) |
 | `tg_delete_contact` | Remove up to 10 users from your address book (chats stay) |
 | `tg_block_user`, `tg_unblock_user` | Block or unblock a user or bot |
 | `tg_import_contacts` | Add up to 10 people by phone number in one request; each number counts toward the daily phone lookup cap |
