@@ -73,3 +73,6 @@ bin/
 log.txt
 mcp.log
 dist/
+
+# Local Telegram session (SQLite)
+data/
