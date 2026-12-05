@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/gotd/td/telegram"
 	"github.com/gotd/td/tg"
 )
 
@@ -50,13 +51,17 @@ func (c *Client) GuardedAction(ctx context.Context, api *tg.Client, chat, conten
 	}
 
 	kind, id := InputPeerKindID(peer)
-	key := PeerKey(kind, id)
+	return c.withSendLimits(ctx, PeerKey(kind, id), contentKey, scheduled, func() (int, error) { return fn(peer) })
+}
 
+// withSendLimits waits out the minimum interval, applies the hourly and
+// same-text limits and records the send.
+func (c *Client) withSendLimits(ctx context.Context, key, contentKey string, scheduled bool, fn func() (int, error)) error {
 	// Serialized so the limits hold under concurrent tool calls.
 	c.Sends.mu.Lock()
 	defer c.Sends.mu.Unlock()
 
-	wait, err := c.Sends.Check(p, key, contentKey)
+	wait, err := c.Sends.Check(c.SendPolicy, key, contentKey)
 	if err != nil {
 		return err
 	}
@@ -68,12 +73,69 @@ func (c *Client) GuardedAction(ctx context.Context, api *tg.Client, chat, conten
 		}
 	}
 
-	msgID, err := fn(peer)
+	msgID, err := fn()
 	if err != nil {
 		return err
 	}
 	c.Sends.Record(key, contentKey, msgID, scheduled)
 	return nil
+}
+
+// GuardedBotAction runs a Bot API call that others will see (a post, an
+// edit, a pin) under the same send policy as GuardedAction: sending must be
+// enabled, the chat (kind and id as the Bot API reports them) must pass the
+// access lists and TG_SEND_ALLOW, and the action counts toward the limits.
+// The "dialog already exists" check is left to Telegram: a bot can only post
+// where it was added. An empty contentKey skips the limits.
+func (c *Client) GuardedBotAction(ctx context.Context, kind string, id int64, contentKey string, fn func() (int, error)) error {
+	if !c.SendPolicy.Enabled {
+		return errors.New("sending is disabled: set TG_ALLOW_SEND=1")
+	}
+	if !c.Access.Empty() || len(c.SendPolicy.Allow) > 0 {
+		err := c.Do(func(ctx context.Context, _ *telegram.Client, api *tg.Client) error {
+			if err := c.checkAccess(ctx, api, bareInputPeer(kind, id), TierWrite); err != nil {
+				return err
+			}
+			return c.checkSendAllow(ctx, api, kind, id)
+		})
+		if err != nil {
+			return err
+		}
+	}
+	if contentKey == "" {
+		_, err := fn()
+		return err
+	}
+	return c.withSendLimits(ctx, PeerKey(kind, id), contentKey, false, fn)
+}
+
+// bareInputPeer builds an InputPeer for comparing keys (no access hash).
+func bareInputPeer(kind string, id int64) tg.InputPeerClass {
+	switch kind {
+	case PeerKindUser:
+		return &tg.InputPeerUser{UserID: id}
+	case PeerKindChat:
+		return &tg.InputPeerChat{ChatID: id}
+	default:
+		return &tg.InputPeerChannel{ChannelID: id}
+	}
+}
+
+// checkSendAllow applies TG_SEND_ALLOW when it is set.
+func (c *Client) checkSendAllow(ctx context.Context, api *tg.Client, kind string, id int64) error {
+	if len(c.SendPolicy.Allow) == 0 {
+		return nil
+	}
+	for _, name := range c.SendPolicy.Allow {
+		allowed, err := c.ResolvePeerRaw(ctx, api, name)
+		if err != nil {
+			continue
+		}
+		if ak, aid := InputPeerKindID(allowed); ak == kind && aid == id {
+			return nil
+		}
+	}
+	return errors.New("refused: this chat is not in TG_SEND_ALLOW")
 }
 
 // checkRecipient enforces the allow-list, or — without one — that the dialog
@@ -85,16 +147,11 @@ func (c *Client) checkRecipient(ctx context.Context, api *tg.Client, peer tg.Inp
 	kind, id := InputPeerKindID(peer)
 
 	if len(c.SendPolicy.Allow) > 0 {
-		for _, name := range c.SendPolicy.Allow {
-			allowed, err := c.ResolvePeerRaw(ctx, api, name)
-			if err != nil {
-				continue
-			}
-			if ak, aid := InputPeerKindID(allowed); ak == kind && aid == id {
-				return nil
-			}
-		}
-		return errors.New("refused: this chat is not in TG_SEND_ALLOW")
+		return c.checkSendAllow(ctx, api, kind, id)
+	}
+
+	if c.IsBot() {
+		return c.botCanSend(ctx, api, peer)
 	}
 
 	res, err := api.MessagesGetPeerDialogs(ctx, []tg.InputDialogPeerClass{&tg.InputDialogPeer{Peer: peer}})
@@ -191,4 +248,15 @@ func SentMessageID(u tg.UpdatesClass, randomID int64) int {
 		}
 	}
 	return 0
+}
+
+// BotChatAccess applies TG_ALLOWED_CHATS and TG_BLOCKED_CHATS to a chat a
+// Bot API tool works on (kind and id as the Bot API reports them).
+func (c *Client) BotChatAccess(kind string, id int64, tier Tier) error {
+	if c.Access.Empty() {
+		return nil
+	}
+	return c.Do(func(ctx context.Context, _ *telegram.Client, api *tg.Client) error {
+		return c.checkAccess(ctx, api, bareInputPeer(kind, id), tier)
+	})
 }

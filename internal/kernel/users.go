@@ -20,6 +20,7 @@ type AccountInfo struct {
 	Name     string `json:"name,omitempty"`
 	Username string `json:"username,omitempty"`
 	Premium  bool   `json:"premium,omitempty"`
+	Bot      bool   `json:"bot,omitempty"`
 	Status   string `json:"status"`
 }
 
@@ -48,7 +49,7 @@ func (c *Client) AccountInfo() (AccountInfo, error) {
 			if name == "" {
 				name = "Unknown"
 			}
-			info.ID, info.Name, info.Username, info.Premium, info.Status = self.ID, name, self.Username, self.Premium, status
+			info.ID, info.Name, info.Username, info.Premium, info.Bot, info.Status = self.ID, name, self.Username, self.Premium, self.Bot, status
 		}
 		return nil
 	})

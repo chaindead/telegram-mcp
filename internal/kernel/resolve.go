@@ -145,6 +145,16 @@ func (c *Client) CachedPeer(kind string, id int64, ref string) (tg.InputPeerClas
 	if peer, ok := c.Peers.Get(kind, id); ok {
 		return peer.InputPeer(), nil
 	}
+	// Telegram lets bots address users and channels by id alone (access
+	// hash 0), the way the Bot API does.
+	if c.IsBot() {
+		switch kind {
+		case PeerKindUser:
+			return &tg.InputPeerUser{UserID: id}, nil
+		case PeerKindChannel:
+			return &tg.InputPeerChannel{ChannelID: id}, nil
+		}
+	}
 	return nil, fmt.Errorf("%q is not known yet: list it with tg_dialogs or use its username", ref)
 }
 

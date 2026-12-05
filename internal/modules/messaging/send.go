@@ -21,7 +21,7 @@ type SendArguments struct {
 	Text       string `json:"text" jsonschema:"required,description=Plain text of the message (up to 4096 characters)"`
 	ReplyTo    int    `json:"reply_to,omitempty" jsonschema:"description=Message id (from tg_dialog) to reply to"`
 	Silent     bool   `json:"silent,omitempty" jsonschema:"description=Send without notification sound"`
-	Format     string `json:"format,omitempty" jsonschema:"enum=plain,enum=html,description=Text format: plain (default) or html (<b>\\, <i>\\, <u>\\, <s>\\, <a href>\\, <code>\\, <pre>\\, <blockquote>\\, <tg-spoiler>)"`
+	Format     string `json:"format,omitempty" jsonschema:"enum=plain,enum=markdown,enum=html,description=Text format: plain (default)\\, markdown (**bold** _italic_ ~~strike~~ ||spoiler|| [text](url) > quote) or html (<b>\\, <i>\\, <u>\\, <s>\\, <a href>\\, <code>\\, <pre>\\, <blockquote>\\, <tg-spoiler>)"`
 	ScheduleAt string `json:"schedule_at,omitempty" jsonschema:"description=Schedule with Telegram instead of sending now: RFC3339 or 'YYYY-MM-DD HH:MM' in local time. Scheduled messages can be edited or cancelled in the chat's Scheduled list"`
 }
 

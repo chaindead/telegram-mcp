@@ -24,6 +24,7 @@ This is a fork of [chaindead/telegram-mcp](https://github.com/chaindead/telegram
   - [API credentials](#api-credentials)
   - [Authorization](#authorization)
   - [Session storage](#session-storage)
+  - [Bot accounts](#bot-accounts)
   - [Environment variables](#environment-variables)
   - [Client configuration](#client-configuration)
   - [Sending messages](#sending-messages)
@@ -129,12 +130,51 @@ The address book is fetched at most once every 2 minutes: Telegram answers repea
 | `tg_get_user_status` | When a user was last online, as far as their privacy settings show |
 | `tg_get_user_photos` | A user's profile photos: ids and dates |
 | `tg_get_bot_info` | A bot's description and commands |
-| `tg_set_bot_commands` | Replace the command list of a bot you own (destructive). Goes through the Bot API with the bot's token from `TG_BOT_TOKENS`, because Telegram lets only the bot itself set its commands |
 | `tg_get_privacy_settings` | Your privacy settings (last seen, phone, photo, bio, birthday, forwards, calls, voice messages, group invites) with exceptions |
 | `tg_get_channel_stats` | Statistics of a channel or supergroup you administer: followers or members, views, shares, reactions, top posters, graphs. Telegram offers them only for large enough chats |
 | `tg_get_message_stats` | View and reaction graphs of one channel post |
 | `tg_get_custom_emoji_packs` | Installed, featured or matching custom emoji packs |
 | `tg_get_custom_emoji_pack` | The emojis of one pack, with document ids |
+
+### Bots (Bot API)
+
+These tools act as a bot you own, through the Bot API. The token comes from the account's own bot login (`auth --bot`, see [Bot accounts](#bot-accounts)) or from `TG_BOT_TOKENS`, so a user account can also post as its bots. `bot` picks the bot by @username; it can be left out when there is only one. Chats are named by @username, t.me link or id (`-100…`); a bot cannot list its chats. Nothing here reads updates or polls: the tools post and manage, they do not answer users.
+
+| Tool | What it does |
+|---|---|
+| `tg_bot_send_message` | Post a message with `format: markdown` (or `html`, `markdownv2`), inline buttons, link preview control, a forum topic, silent or protected |
+| `tg_bot_send_media` | Post a photo, video, GIF, audio, voice note or file from the upload folder, a URL or a `file_id`, with a formatted caption, buttons and spoiler |
+| `tg_bot_send_album` | Post 2 to 10 photos and videos (or files, or audio) as one album, with captions |
+| `tg_bot_send_poll` | Post a poll or quiz |
+| `tg_bot_edit_message` | Change the text, caption or buttons of a message the bot sent |
+| `tg_bot_pin_message` | Pin or unpin a message |
+| `tg_bot_copy_messages` | Repost up to 100 messages into another chat, as copies or forwards |
+| `tg_bot_delete_messages` | Delete up to 100 messages (destructive) |
+| `tg_bot_get_chat` | A chat as the bot sees it: title, description, invite link, member count, and the bot's own status and rights |
+| `tg_bot_get_chat_admins` | Creator and admins with their titles and rights |
+| `tg_bot_get_chat_member` | One member's status and rights, by user id |
+| `tg_bot_edit_chat` | Change the title, description or photo (destructive) |
+| `tg_bot_create_invite_link`, `tg_bot_revoke_invite_link` | Make an invite link (label, expiry, limit, join by request), or stop one (destructive) |
+| `tg_bot_ban_member`, `tg_bot_unban_member` | Ban a user for some hours or forever, optionally deleting their messages, or lift the ban (destructive) |
+| `tg_bot_answer_join_request` | Approve or decline one request to join (destructive) |
+| `tg_bot_get_info` | The bots you can act as: name, descriptions, commands, whether a webhook is set (host only) |
+| `tg_bot_set_profile` | Change the bot's name, description or short description, per language (destructive) |
+| `tg_set_bot_commands` | Replace the bot's command list (destructive) |
+
+Buttons are rows of `{text, url}`, `{text, copy_text}`, `{text, web_app}` or `{text, callback_data}`, up to 8 in a row. Callback buttons need your bot's own backend to answer them; this server does not, so prefer links.
+
+```json
+{
+  "chat": "@my_channel",
+  "text": "**Spring sale**: 20% off until Sunday.\n\n> Use the code below at checkout",
+  "format": "markdown",
+  "buttons": [[{"text": "Open shop", "url": "https://example.com"}, {"text": "Copy code", "copy_text": "SPRING20"}]]
+}
+```
+
+`format: markdown` is everyday Markdown: `**bold**`, `_italic_`, `~~strike~~`, `||spoiler||`, `` `code` ``, code blocks, `[text](https://…)`, `> quote`, `# heading` (shown bold) and `- item` (shown as •). Nothing needs escaping, unlike Telegram's own `markdownv2`. `tg_send_message` and the caption tools accept it too.
+
+Posts, edits, pins and copies go through the same send policy as `tg_send_message`: `TG_ALLOW_SEND` must be on, they count toward `TG_SEND_MAX_PER_HOUR`, and `TG_SEND_ALLOW`, `TG_ALLOWED_CHATS` and `TG_BLOCKED_CHATS` apply. Every write is in the audit log.
 
 ### Media
 
@@ -202,7 +242,7 @@ Telegram's search matches words, not exact phrases. Searching all chats does not
 
 | Tool | What it does |
 |---|---|
-| `tg_send_message` | Send a text message, optionally as a reply, silently, scheduled with Telegram (`schedule_at`), or formatted (`format: html`) |
+| `tg_send_message` | Send a text message, optionally as a reply, silently, scheduled with Telegram (`schedule_at`), or formatted (`format: markdown` or `html`) |
 | `tg_forward_messages` | Forward up to 20 messages; `hide_author` sends copies without the "Forwarded from" header |
 | `tg_edit_message` | Change the text of your own message |
 | `tg_pin_message`, `tg_unpin_message` | Pin (silent unless `notify`) or unpin a message |
@@ -593,6 +633,22 @@ A tool that exists for one account only (such as `tg_send_message` above) says s
 
 The first time this version opens a database from before accounts, it moves the tables to the new layout (old rows go to `default`) and first saves a copy as `session.db.before-accounts` next to it.
 
+### Bot accounts
+
+An account can be a bot instead of a person. Make the bot with @BotFather, add it to your channel or group as an admin, then log it in under its own label (bot accounts need a SQLite session database):
+
+```bash
+export TG_SESSION_PATH=~/.telegram-mcp/session.db
+telegram-mcp auth --account shop --bot      # asks for the token, hidden
+telegram-mcp accounts                       # shop (bot @shop_bot)
+```
+
+`--bot-token <token>` or `TG_LOGIN_BOT_TOKEN` logs in without the prompt (a flag stays in the shell history). The token is kept next to the session in the same database (mode 0600), so the account's `tg_bot_*` tools use it without `TG_BOT_TOKENS`; `accounts remove` deletes it with the session.
+
+A bot account runs next to your other accounts with the same settings and the `account` argument. It gets only the tools a bot may use: posting, editing, pinning, forwarding and deleting (`tg_send_message`, `tg_send_file`, `tg_send_album`, `tg_edit_message`…), managing members, admins, invite links, join requests and topics (`tg_ban_user`, `tg_promote_admin`, `tg_edit_chat_title`…), profiles and downloads, plus all `tg_bot_*` tools. Telegram gives bots no dialog list, history, search, contacts, drafts or folders, so those tools are left out. A bot names chats by @username, link or id (`-100…`); it does not need them in a cache. `TG_EVENTS` is ignored for bots, and `tg_send_message` checks that the bot may post in the chat instead of looking for an existing dialog.
+
+Sending stays off until it is turned on for the bot, for example `TG_ALLOW_SEND_SHOP=1`. To post as a bot from your own account instead, put its token in `TG_BOT_TOKENS` and use the `tg_bot_*` tools with `bot: "@shop_bot"`.
+
 ### Environment variables
 
 Every variable has a matching command-line flag.
@@ -604,7 +660,8 @@ Every variable has a matching command-line flag.
 | `TG_SESSION_PATH` | `--session` | `~/.telegram-mcp/session.json` | Session file; `.db`/`.sqlite` uses SQLite |
 | `TG_ACCOUNT` | `--account` | `default` | Account `auth` logs in, and the account read tools use when none is named |
 | `TG_ACCOUNTS` | `--accounts` | all | Only run these accounts of the session database |
-| `TG_BOT_TOKENS` | `--bot-tokens` | empty | Bot API tokens of bots you own (from @BotFather), for `tg_set_bot_commands`. The server finds each bot by its username; tokens are never shown or logged |
+| `TG_BOT_TOKENS` | `--bot-tokens` | empty | Bot API tokens of bots you own (from @BotFather), for the `tg_bot_*` tools. The server finds each bot by its username; tokens are never shown or logged. Not needed for a bot account's own bot |
+| `TG_LOGIN_BOT_TOKEN` | `auth --bot-token` | empty | Token `auth` logs a bot account in with, without asking |
 | `TG_EXPORT_DIR` | `--export-dir` | `exports/` next to the session | Folder for `tg_export`, `tg_export_unread_messages` and `tg_export_contacts` files |
 | `TG_ALLOW_SEND` | `--allow-send` | off | Enable `tg_send_message` |
 | `TG_SEND_ALLOW` | `--send-allow` | empty | Comma-separated dialog names sending is limited to |

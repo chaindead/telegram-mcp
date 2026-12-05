@@ -33,9 +33,17 @@ func accountsList(_ context.Context, cmd *cli.Command) error {
 		return err
 	}
 	if len(labels) == 0 {
-		fmt.Println("No accounts yet. Log in with: telegram-mcp auth --account <label> --qr")
+		fmt.Println("No accounts yet. Log in with: telegram-mcp auth --account <label> --qr (or --bot for a bot)")
+	}
+	bots, err := kernel.BotLogins(db)
+	if err != nil {
+		return err
 	}
 	for _, l := range labels {
+		if name, ok := bots[l]; ok {
+			fmt.Printf("%s (bot @%s)\n", l, name)
+			continue
+		}
 		fmt.Println(l)
 	}
 	return nil

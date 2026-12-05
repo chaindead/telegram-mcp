@@ -39,6 +39,9 @@ type Client struct {
 	Lookups      *LookupCap
 	Updates      *updates.Manager
 
+	// Bot is set when the account logged in with a bot token (auth --bot).
+	Bot *BotLogin
+
 	ExportDir string
 	uploadDir string
 	UploadMax int64
@@ -82,7 +85,13 @@ func newClient(appID int, appHash string, storage telegram.SessionStorage, db *s
 		log.Fatal().Err(err).Msg("Failed to open send log")
 	}
 
+	bot, err := LoadBotLogin(db, account)
+	if err != nil {
+		log.Fatal().Err(err).Msg("Failed to read bot login")
+	}
+
 	return &Client{
+		Bot:          bot,
 		appID:        appID,
 		appHash:      appHash,
 		storage:      storage,

@@ -13,11 +13,14 @@ import (
 
 // FormatText turns text in the given format into plain text plus Telegram
 // formatting entities. "html" accepts Telegram's HTML subset: <b>, <i>, <u>,
-// <s>, <a href>, <code>, <pre>, <blockquote>, <tg-spoiler>.
+// <s>, <a href>, <code>, <pre>, <blockquote>, <tg-spoiler>. "markdown" is
+// everyday Markdown (see MarkdownToHTML).
 func (c *Client) FormatText(text, format string) (string, []tg.MessageEntityClass, error) {
 	switch strings.ToLower(strings.TrimSpace(format)) {
 	case "", "plain":
 		return text, nil, nil
+	case "markdown", "md":
+		return c.FormatText(MarkdownToHTML(text), "html")
 	case "html":
 		var b entity.Builder
 		err := html.HTML(strings.NewReader(text), &b, html.Options{UserResolver: c.mentionResolver})
@@ -27,7 +30,7 @@ func (c *Client) FormatText(text, format string) (string, []tg.MessageEntityClas
 		plain, ents := b.Complete()
 		return plain, ents, nil
 	}
-	return "", nil, fmt.Errorf("format %q: use plain or html", format)
+	return "", nil, unknownFormat(format)
 }
 
 // mentionResolver resolves tg://user?id= links from the peer cache, because

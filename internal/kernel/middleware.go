@@ -41,6 +41,17 @@ func safetyMiddlewares() []telegram.Middleware {
 	}
 
 	return []telegram.Middleware{
+		// A bot account calling something only people may call gets an
+		// answer that says so, instead of a bare BOT_METHOD_INVALID.
+		telegram.MiddlewareFunc(func(next tg.Invoker) telegram.InvokeFunc {
+			return func(ctx context.Context, input bin.Encoder, output bin.Decoder) error {
+				err := next.Invoke(ctx, input, output)
+				if tgerr.Is(err, "BOT_METHOD_INVALID") {
+					return fmt.Errorf("telegram does not let bot accounts do this (%T): %w", input, err)
+				}
+				return err
+			}
+		}),
 		telegram.MiddlewareFunc(func(next tg.Invoker) telegram.InvokeFunc {
 			return func(ctx context.Context, input bin.Encoder, output bin.Decoder) error {
 				limiter := limiterFor(input)

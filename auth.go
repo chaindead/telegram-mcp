@@ -25,14 +25,31 @@ func authCommand(_ context.Context, cmd *cli.Command) error {
 		Str("session", sessionPath).
 		Str("account", account).
 		Bool("qr", cmd.Bool("qr")).
+		Bool("bot", cmd.Bool("bot") || cmd.String("bot-token") != "").
 		Msg("Authenticate with Telegram")
+
+	botToken := cmd.String("bot-token")
+	if cmd.Bool("bot") && botToken == "" {
+		t, err := accountmod.ReadBotToken()
+		if err != nil {
+			return err
+		}
+		botToken = t
+	}
+	if botToken == "" {
+		if err := accountmod.RefuseUserLoginOverBot(sessionPath, account, newSession); err != nil {
+			return err
+		}
+	}
 
 	var err error
 	switch {
+	case botToken != "":
+		err = accountmod.AuthBot(botToken, appID, apiHash, sessionPath, account, newSession)
 	case cmd.Bool("qr"):
 		err = accountmod.AuthQR(appID, apiHash, sessionPath, account, pass, newSession)
 	case phone == "":
-		return fmt.Errorf("either --phone or --qr is required")
+		return fmt.Errorf("one of --phone, --qr or --bot is required")
 	default:
 		err = accountmod.Auth(phone, appID, apiHash, sessionPath, account, pass, newSession)
 	}

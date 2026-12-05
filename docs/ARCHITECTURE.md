@@ -19,13 +19,13 @@ main (serve, auth, accounts)
 
 | Module | Package | Owns | Tools |
 |---|---|---|---|
-| Account | `modules/account` | your profile, privacy, photo; the accounts list; login (QR, phone, 2FA) | 11 |
+| Account | `modules/account` | your profile, privacy, photo; the accounts list; login (QR, phone, 2FA, bot token) | 11 |
 | Chats | `modules/chats` | listing and reading chats, folders, forum topics, mute/archive, joining | 34 |
 | Admin | `modules/admin` | creating and configuring groups and channels, members, invite links, join requests, statistics | 40 |
 | Messaging | `modules/messaging` | reading, searching, sending, editing, deleting and exporting messages | 36 |
 | Contacts | `modules/contacts` | address book, blocking, phone lookups, local aliases | 17 |
 | Media | `modules/media` | inspecting, downloading and sending photos, videos, files, stickers, emoji | 21 |
-| Bots | `modules/bots` | changing bots you own through the Bot API | 1 |
+| Bots | `modules/bots` | posting and managing chats as a bot you own, and the bot's profile, through the Bot API | 20 |
 | Realtime | `modules/realtime` | updates while the server runs, event waits, message bursts, the feed file | 7 |
 | Audit | `modules/audit` | the audit log of write and destructive calls | none |
 
@@ -66,6 +66,12 @@ The messages are in `internal/contracts`:
 ## Accounts
 
 `app.NewAccount` builds one account: its kernel client, its bus and all modules wired to that bus. With several accounts, `app.MultiAccountTools` merges their tools into one set with an `account` argument (see the README).
+
+## Bot accounts
+
+An account logged in with `auth --bot` has a row in `bot_logins` (account, bot id, username, token) next to its session; `kernel.Client.Bot` is set when it loads. The kernel then lets the resolver address users and channels by bare id (access hash 0, which Telegram allows bots), and `GuardedAction` checks that the bot may post in the chat instead of looking for a dialog. `app.Account.Tools` keeps only the tools in `app/bottools.go` plus every `tg_bot_*` tool; `app/bottools_test.go` fails when a listed tool no longer exists.
+
+The `tg_bot_*` tools call the Bot API over HTTPS with the account's own bot token or one from `TG_BOT_TOKENS`. They share the send policy through `kernel.GuardedBotAction` and the access lists through `kernel.BotChatAccess`, using the chat id the Bot API reports.
 
 ## Adding things
 

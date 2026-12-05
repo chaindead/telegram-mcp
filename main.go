@@ -72,7 +72,7 @@ func main() {
 			},
 			&cli.StringSliceFlag{
 				Name:    "bot-tokens",
-				Usage:   "Bot API tokens of bots you own, for tg_set_bot_commands (comma separated)",
+				Usage:   "Bot API tokens of bots you own, for the tg_bot_* tools (comma separated)",
 				Sources: cli.EnvVars("TG_BOT_TOKENS"),
 			},
 			&cli.StringFlag{
@@ -186,6 +186,17 @@ func main() {
 						Name:        "qr",
 						Usage:       "Log in by scanning a QR code in the Telegram app",
 						HideDefault: true,
+					},
+					&cli.BoolFlag{
+						Name:        "bot",
+						Usage:       "Log in as a bot: asks for its token from @BotFather (hidden). Needs a SQLite session (.db)",
+						HideDefault: true,
+					},
+					&cli.StringFlag{
+						Name:        "bot-token",
+						Usage:       "Log in as the bot with this token, without asking (prefer --bot or the env var: a flag stays in the shell history)",
+						HideDefault: true,
+						Sources:     cli.EnvVars("TG_LOGIN_BOT_TOKEN"),
 					},
 					&cli.StringFlag{
 						Name:        "password",

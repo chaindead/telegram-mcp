@@ -98,7 +98,9 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 
 	for _, label := range labels {
 		if accountBool(cmd, "events", "TG_EVENTS", label) {
-			go accounts[label].Realtime.KeepConnected(ctx)
+			if !accounts[label].Kernel.IsBot() {
+				go accounts[label].Realtime.KeepConnected(ctx)
+			}
 		}
 	}
 
@@ -242,7 +244,12 @@ func configureAccount(cmd *cli.Command, acc *app.Account, label, sessionPath str
 		accountList(cmd, "blocked-chats", "TG_BLOCKED_CHATS", label),
 	)
 
-	if accountBool(cmd, "events", "TG_EVENTS", label) && !dryRun {
+	if acc.Kernel.IsBot() {
+		log.Info().Str("account", label).Str("bot", "@"+acc.Kernel.Bot.Username).Msg("Bot account: only the tools a bot may use")
+	}
+	if accountBool(cmd, "events", "TG_EVENTS", label) && acc.Kernel.IsBot() {
+		log.Warn().Str("account", label).Msg("TG_EVENTS is ignored for bot accounts")
+	} else if accountBool(cmd, "events", "TG_EVENTS", label) && !dryRun {
 		feedFile := cmd.String("event-feed-file")
 		if feedFile == "" {
 			name := "incoming_feed.jsonl"
@@ -277,6 +284,10 @@ func dryRunCheck(acc *app.Account) error {
 	}
 
 	log.Info().RawJSON("answer", data).Msg("Check GetMe: OK")
+
+	if acc.Kernel.IsBot() {
+		return nil // bots have no dialog list or history to read
+	}
 
 	answer, err = acc.Chats.GetDialogs(chats.DialogsArguments{Offset: "", OnlyUnread: true})
 	if err != nil {

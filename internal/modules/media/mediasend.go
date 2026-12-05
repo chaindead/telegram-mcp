@@ -219,7 +219,7 @@ type SendFileArguments struct {
 	AsDocument bool   `json:"as_document,omitempty" jsonschema:"description=Send photos and videos as plain files (no compression)"`
 	Silent     bool   `json:"silent,omitempty" jsonschema:"description=Send without notification sound"`
 	ReplyTo    int    `json:"reply_to,omitempty" jsonschema:"description=Message id to reply to"`
-	Format     string `json:"format,omitempty" jsonschema:"enum=plain,enum=html,description=Caption format: plain (default) or html (<b>\\, <i>\\, <u>\\, <s>\\, <a href>\\, <code>\\, <pre>\\, <blockquote>\\, <tg-spoiler>)"`
+	Format     string `json:"format,omitempty" jsonschema:"enum=plain,enum=markdown,enum=html,description=Caption format: plain (default)\\, markdown (**bold** _italic_ ~~strike~~ ||spoiler|| [text](url) > quote) or html (<b>\\, <i>\\, <u>\\, <s>\\, <a href>\\, <code>\\, <pre>\\, <blockquote>\\, <tg-spoiler>)"`
 	ScheduleAt string `json:"schedule_at,omitempty" jsonschema:"description=Schedule with Telegram instead of sending now: RFC3339 or 'YYYY-MM-DD HH:MM' in local time"`
 }
 
@@ -349,7 +349,7 @@ type SendAlbumArguments struct {
 	Files      []string `json:"files" jsonschema:"required,description=2 to 10 file names inside the upload folder: photos and videos together\\, or only documents"`
 	Caption    string   `json:"caption,omitempty" jsonschema:"description=Caption under the album (up to 1024 characters)"`
 	Silent     bool     `json:"silent,omitempty" jsonschema:"description=Send without notification sound"`
-	Format     string   `json:"format,omitempty" jsonschema:"enum=plain,enum=html,description=Caption format: plain (default) or html (<b>\\, <i>\\, <u>\\, <s>\\, <a href>\\, <code>\\, <pre>\\, <blockquote>\\, <tg-spoiler>)"`
+	Format     string   `json:"format,omitempty" jsonschema:"enum=plain,enum=markdown,enum=html,description=Caption format: plain (default)\\, markdown (**bold** _italic_ ~~strike~~ ||spoiler|| [text](url) > quote) or html (<b>\\, <i>\\, <u>\\, <s>\\, <a href>\\, <code>\\, <pre>\\, <blockquote>\\, <tg-spoiler>)"`
 	ScheduleAt string   `json:"schedule_at,omitempty" jsonschema:"description=Schedule with Telegram instead of sending now: RFC3339 or 'YYYY-MM-DD HH:MM' in local time"`
 }
 

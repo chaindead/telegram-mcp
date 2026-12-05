@@ -25,7 +25,7 @@ func TestFormatText(t *testing.T) {
 	if text, ents, _ := c.FormatText("<b>kept</b>", ""); text != "<b>kept</b>" || ents != nil {
 		t.Fatal("plain must keep the text as is")
 	}
-	if _, _, err := c.FormatText("x", "markdown"); err == nil {
+	if _, _, err := c.FormatText("x", "rtf"); err == nil {
 		t.Fatal("unknown format")
 	}
 	// A mention of a user without a known access hash stays plain text.

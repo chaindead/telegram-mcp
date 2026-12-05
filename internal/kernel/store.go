@@ -74,6 +74,13 @@ var accountTables = []accountTable{
 		added_at INTEGER NOT NULL,
 		PRIMARY KEY (account, alias)
 	)`},
+	{name: "bot_logins", create: `CREATE TABLE IF NOT EXISTS bot_logins (
+		account  TEXT    NOT NULL DEFAULT 'default' PRIMARY KEY,
+		bot_id   INTEGER NOT NULL,
+		username TEXT    NOT NULL DEFAULT '',
+		token    TEXT    NOT NULL,
+		added_at INTEGER NOT NULL
+	)`},
 }
 
 // needsAccountMigration reports whether a table from before accounts exists.
