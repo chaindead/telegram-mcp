@@ -1,11 +1,11 @@
 [![](https://badge.mcpx.dev?type=server 'MCP Server')](https://modelcontextprotocol.io)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-# Telegram MCP server (extended)
+# Telegram MCP server
 
 An [MCP](https://modelcontextprotocol.io) server that lets AI assistants (Claude, Cursor and other MCP clients) work with your Telegram account: read chats, search messages, export history, organize folders, find channels, save drafts and, when you allow it, send messages.
 
-This is a fork of [chaindead/telegram-mcp](https://github.com/chaindead/telegram-mcp). It adds QR login, SQLite session storage, a persistent connection with rate limiting, folders, search, export, channel recommendations and guarded sending.
+It supports phone, QR and bot-token login, SQLite session storage, a persistent connection with rate limiting, folders, search, export, channel recommendations and guarded sending.
 
 > [!IMPORTANT]
 > The server acts as your own Telegram account. Read the [Telegram API Terms of Service](https://core.telegram.org/api/terms) before using it.
@@ -396,8 +396,8 @@ You need [Go](https://go.dev/dl/) 1.24 or later and git.
 macOS:
 
 ```bash
-git clone https://github.com/ob192/telegram-mcp-extended.git
-cd telegram-mcp-extended
+git clone https://github.com/chaindead/telegram-mcp.git
+cd telegram-mcp
 go build -o telegram-mcp .
 mkdir -p ~/.telegram-mcp
 mv telegram-mcp ~/.telegram-mcp/
@@ -406,8 +406,8 @@ mv telegram-mcp ~/.telegram-mcp/
 Windows (PowerShell):
 
 ```powershell
-git clone https://github.com/ob192/telegram-mcp-extended.git
-cd telegram-mcp-extended
+git clone https://github.com/chaindead/telegram-mcp.git
+cd telegram-mcp
 go build -o telegram-mcp.exe .
 New-Item -ItemType Directory -Force "$env:USERPROFILE\.telegram-mcp"
 Move-Item telegram-mcp.exe "$env:USERPROFILE\.telegram-mcp\"
@@ -542,13 +542,13 @@ The same server now runs both accounts; see [Several accounts](#several-accounts
 
 ## Installation
 
-The extended tools are not in the upstream Homebrew, npm or release builds. Build from source.
+Until a release includes these tools, build from source.
 
 Requirements: Go 1.24 or later.
 
 ```bash
-git clone https://github.com/ob192/telegram-mcp-extended.git
-cd telegram-mcp-extended
+git clone https://github.com/chaindead/telegram-mcp.git
+cd telegram-mcp
 go build -o telegram-mcp .
 ```
 

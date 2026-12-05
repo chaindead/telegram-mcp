@@ -1,15 +1,9 @@
-telegram-mcp-extended
-=====================
+telegram-mcp
+============
 
 This project is distributed under the MIT License (see LICENSE).
 
 It builds on and credits the following work:
-
-chaindead/telegram-mcp
-  https://github.com/chaindead/telegram-mcp
-  License: MIT
-  This repository is a fork of it; the original code and its license
-  notice are kept in LICENSE.
 
 chigwell/telegram-mcp
   https://github.com/chigwell/telegram-mcp
