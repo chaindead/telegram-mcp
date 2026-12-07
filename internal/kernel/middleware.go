@@ -23,6 +23,12 @@ const (
 	filePartsPerSecond = 5
 	filePartsBurst     = 5
 
+	// Uploaded parts have a budget of their own: 20 parts of 512 KB is about
+	// 10 MB/s, close to what official clients send, so a 2 GB video takes
+	// minutes instead of a quarter of an hour.
+	uploadPartsPerSecond = 20
+	uploadPartsBurst     = 8
+
 	// FLOOD_WAITs up to this long are waited out once; longer ones are
 	// returned to the caller instead of retried.
 	maxFloodWaitRetry = 5 * time.Second
@@ -32,9 +38,12 @@ const (
 func safetyMiddlewares() []telegram.Middleware {
 	general := rate.NewLimiter(rate.Limit(requestsPerSecond), requestsBurst)
 	files := rate.NewLimiter(rate.Limit(filePartsPerSecond), filePartsBurst)
+	uploads := rate.NewLimiter(rate.Limit(uploadPartsPerSecond), uploadPartsBurst)
 	limiterFor := func(input bin.Encoder) *rate.Limiter {
 		switch input.(type) {
-		case *tg.UploadGetFileRequest, *tg.UploadGetFileHashesRequest, *tg.UploadSaveFilePartRequest, *tg.UploadSaveBigFilePartRequest:
+		case *tg.UploadSaveFilePartRequest, *tg.UploadSaveBigFilePartRequest:
+			return uploads
+		case *tg.UploadGetFileRequest, *tg.UploadGetFileHashesRequest:
 			return files
 		}
 		return general

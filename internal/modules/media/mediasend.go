@@ -167,7 +167,7 @@ func (c *Module) sendMedia(chat, file, kind string, post mediaPost) (*mcp.ToolRe
 	}
 
 	rsp := MediaSentResponse{Chat: chat, Files: 1, Bytes: uf.Size}
-	err = c.Do(func(ctx context.Context, _ *telegram.Client, api *tg.Client) error {
+	err = c.DoTimeout(kernel.UploadTimeout(rsp.Bytes), func(ctx context.Context, _ *telegram.Client, api *tg.Client) error {
 		return c.GuardedAction(ctx, api, chat, key, !schedule.IsZero(), func(peer tg.InputPeerClass) (int, error) {
 			start := time.Now()
 			up, err := kernel.NewUploader(api).FromPath(ctx, uf.Path)
@@ -403,7 +403,7 @@ func (c *Module) SendAlbum(args SendAlbumArguments) (*mcp.ToolResponse, error) {
 		return nil, err
 	}
 
-	err = c.Do(func(ctx context.Context, _ *telegram.Client, api *tg.Client) error {
+	err = c.DoTimeout(kernel.UploadTimeout(rsp.Bytes), func(ctx context.Context, _ *telegram.Client, api *tg.Client) error {
 		return c.GuardedAction(ctx, api, args.Chat, key, !schedule.IsZero(), func(peer tg.InputPeerClass) (int, error) {
 			start := time.Now()
 			up := kernel.NewUploader(api)
@@ -483,7 +483,7 @@ func (c *Module) EditMessageMedia(args EditMediaArguments) (*mcp.ToolResponse, e
 	}
 
 	rsp := MediaSentResponse{Chat: args.Chat, MessageID: args.MessageID, Files: 1, Bytes: uf.Size}
-	err = c.Do(func(ctx context.Context, _ *telegram.Client, api *tg.Client) error {
+	err = c.DoTimeout(kernel.UploadTimeout(rsp.Bytes), func(ctx context.Context, _ *telegram.Client, api *tg.Client) error {
 		return c.GuardedAction(ctx, api, args.Chat, key, false, func(peer tg.InputPeerClass) (int, error) {
 			m, err := kernel.OwnMessage(ctx, api, peer, args.MessageID)
 			if err != nil {

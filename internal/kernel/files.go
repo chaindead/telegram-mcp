@@ -82,7 +82,21 @@ func (c *Client) UploadPath(name string) (UploadFile, error) {
 }
 
 func NewUploader(api *tg.Client) *uploader.Uploader {
-	return uploader.NewUploader(api).WithPartSize(uploader.MaximumPartSize).WithThreads(2)
+	return uploader.NewUploader(api).WithPartSize(uploader.MaximumPartSize).WithThreads(4)
+}
+
+// minUploadSpeed is the slowest upload UploadTimeout allows for: well below
+// the part limit, so a slow network still finishes.
+const minUploadSpeed = 1 << 20 // bytes per second
+
+// UploadTimeout is the time a call that uploads size bytes may take: the
+// usual call timeout plus the upload at minUploadSpeed (a 2 GB file gets
+// about 35 minutes).
+func UploadTimeout(size int64) time.Duration {
+	if size < 0 {
+		size = 0
+	}
+	return CallTimeout + time.Duration(size/minUploadSpeed)*time.Second
 }
 
 const ExportTimeout = 15 * time.Minute

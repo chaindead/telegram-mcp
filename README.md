@@ -365,7 +365,7 @@ Every `write` and `destructive` call, including refused ones, is recorded in the
 ### Other protections
 
 - **One connection.** The server keeps one MTProto connection open instead of reconnecting on every call, and reconnects if it drops.
-- **Rate limits.** Requests are limited to 2 per second; file parts (downloads and uploads) have their own limit of 5 per second, so a transfer does not slow other tools. A FLOOD_WAIT of up to 5 seconds is waited out once; longer ones are returned as an error instead of retried.
+- **Rate limits.** Requests are limited to 2 per second; downloaded file parts have their own limit of 5 per second and uploaded parts 20 per second (about 10 MB/s), so a transfer does not slow other tools. Sending a file may take as long as the upload needs: one minute plus one second per MB. A FLOOD_WAIT of up to 5 seconds is waited out once; longer ones are returned as an error instead of retried.
 - **Fewer lookups.** Access hashes, usernames and titles are cached in the session database, so known usernames are not resolved again. Lookups that do reach Telegram are capped at 30 per hour (Telegram strictly limits username resolution).
 - **Drafts by default.** `tg_send` only saves drafts. Real sending needs `TG_ALLOW_SEND=1` and has its own limits.
 - **Phone lookups are capped.** Telegram watches phone lookups closely. `tg_resolve_phone` answers numbers in your contacts locally; other lookups are spaced 30 seconds apart and capped at `TG_PHONE_LOOKUPS_PER_DAY` (default 10) per 24 hours. The count is kept in the session database, so restarts do not reset it.
