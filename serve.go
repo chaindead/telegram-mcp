@@ -28,6 +28,10 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 	sessionPath := cmd.String("session")
 	dryRun := cmd.Bool("dry")
 
+	if err := requireAPICredentials(cmd); err != nil {
+		return err
+	}
+
 	if schemaURL := cmd.String("schema-version"); schemaURL != "" {
 		jsonschema.Version = schemaURL
 	}

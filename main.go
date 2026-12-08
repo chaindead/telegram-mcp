@@ -42,16 +42,14 @@ func main() {
 		Usage: "Telegram MCP server",
 		Flags: []cli.Flag{
 			&cli.IntFlag{
-				Name:     "app-id",
-				Usage:    "Telegram App ID",
-				Required: true,
-				Sources:  cli.EnvVars("TG_APP_ID"),
+				Name:    "app-id",
+				Usage:   "Telegram App ID (required to serve and to auth)",
+				Sources: cli.EnvVars("TG_APP_ID"),
 			},
 			&cli.StringFlag{
-				Name:     "api-hash",
-				Usage:    "Telegram API Hash",
-				Required: true,
-				Sources:  cli.EnvVars("TG_API_HASH"),
+				Name:    "api-hash",
+				Usage:   "Telegram API Hash (required to serve and to auth)",
+				Sources: cli.EnvVars("TG_API_HASH"),
 			},
 			&cli.StringFlag{
 				Name:    "session",

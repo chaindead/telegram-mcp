@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	accountmod "github.com/chaindead/telegram-mcp/internal/modules/account"
@@ -12,6 +13,10 @@ import (
 )
 
 func authCommand(_ context.Context, cmd *cli.Command) error {
+	if err := requireAPICredentials(cmd.Root()); err != nil {
+		return err
+	}
+
 	phone := cmd.String("phone")
 	newSession := cmd.Bool("new")
 	pass := cmd.String("password")
@@ -88,5 +93,14 @@ func authCommand(_ context.Context, cmd *cli.Command) error {
 	data, _ := json.MarshalIndent(c, "", "\t")
 	log.Info().RawJSON("config", data).Msg("Successfully authenticated with Telegram")
 
+	return nil
+}
+
+// requireAPICredentials checks the Telegram API credentials for the commands
+// that connect to Telegram. Local-only commands (accounts) don't need them.
+func requireAPICredentials(root *cli.Command) error {
+	if root.Int("app-id") == 0 || root.String("api-hash") == "" {
+		return errors.New(`required flags "app-id, api-hash" not set`)
+	}
 	return nil
 }
