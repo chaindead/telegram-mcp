@@ -19,11 +19,9 @@ func authCommand(_ context.Context, cmd *cli.Command) error {
 	apiHash := cmd.Root().String("api-hash")
 	sessionPath := cmd.Root().String("session")
 
+	// API credentials and the phone number are never logged.
 	log.Info().
-		Str("phone", phone).
-		Str("api-hash", apiHash).
 		Str("session", sessionPath).
-		Int64("app-id", appID).
 		Msg("Authenticate with Telegram")
 
 	err := tg.Auth(phone, appID, apiHash, sessionPath, pass, newSession)
